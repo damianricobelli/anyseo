@@ -17,6 +17,11 @@
 	],
 	"redirects": [
 		{
+			"source": "/docs/:version(latest|v0)/",
+			"destination": "/docs/",
+			"permanent": false
+		},
+		{
 			"source": "/docs/latest/:path(.*)",
 			"destination": "/docs/v0/:path",
 			"permanent": false
