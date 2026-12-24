@@ -22,12 +22,12 @@ npx anyseo init
 <h1>{data.post.title}</h1>
 ```
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/svelte/installation/).
 
 ## Requirements
 
 `@sveltejs/kit` ^3.0.0, `svelte` ^5.33.0
 
-[Guide for SvelteKit](https://anyseo.dev/docs/frameworks/svelte/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for SvelteKit](https://anyseo.dev/docs/v0/svelte/) · [API](https://anyseo.dev/docs/v0/svelte/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

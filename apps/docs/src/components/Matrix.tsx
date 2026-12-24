@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FrameworkIcon } from "@/components/FrameworkIcon";
 import { PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover";
 import defaultAudit from "@/data/audit.json";
+import { docsPath } from "@/lib/choice";
 import { type FrameworkId, MISTAKES, type Mistake } from "@/lib/frameworks";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ function Detail({ row, result }: Cell) {
 					<code className="rounded-md bg-muted px-2.5 py-2 text-xs wrap-anywhere">{mistake.says}</code>
 				</>
 			)}
-			<a className="link" href={`/docs/errors/#${mistake.code.toLowerCase()}`}>
+			<a className="link" href={`${docsPath("core", "errors")}#${mistake.code.toLowerCase()}`}>
 				{mistake.code}, the rule that finds it
 			</a>
 		</>
@@ -114,7 +115,7 @@ export default function Matrix({ audit = defaultAudit }: { audit?: typeof defaul
 								>
 									<a
 										className="grid justify-items-center gap-1.5 leading-tight hover:text-foreground"
-										href={`/docs/frameworks/${result.id}/`}
+										href={docsPath(result.id)}
 									>
 										<FrameworkIcon id={result.id as FrameworkId} className="size-5" />
 										{result.name.replace(" Start", "")}

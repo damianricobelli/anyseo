@@ -22,7 +22,15 @@ Use the Node.js version in `.nvmrc` and the pnpm version in `package.json`.
 - `pnpm changeset`, if a published package changes. All of them share one version.
 - For the docs: `pnpm test:live` tries the eight examples and `pnpm layout-shift <name>` measures what moves on a slow phone. Both need Google Chrome and a build.
 
-A new rule needs a code that was never used, a sentence, a fix, a test and its entry in the [list of errors](apps/docs/src/content/docs/errors.mdx).
+A new rule needs a code that was never used, a sentence, a fix, a test and its entry in the [list of errors](apps/docs/content/v0/core/errors.mdx).
+
+## The docs
+
+Each framework has its own docs, written once in `apps/docs/content/v0`: `shared` has the pages of all of them, `frameworks` what only one has, and `core` the ones with no framework. [`content.ts`](apps/docs/src/lib/content.ts) explains the few marks they use. The build stops if a link goes nowhere or a framework lacks a part.
+
+The changelog of each framework comes from the changesets and the `CHANGELOG.md` of the packages it installs. Do not write it by hand.
+
+For a new major, copy `content/v0` to `content/v1` and add `v1` first in [`versions.ts`](apps/docs/src/lib/versions.ts).
 
 ## Releases
 

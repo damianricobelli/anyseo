@@ -101,7 +101,7 @@ const GOOD = [
 				</h1>
 				<p class="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">Define each page once. Its head, sitemap, translations and structured data come from there, in the framework you already use.</p>
 				<div class="mt-7 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-					<a class={main} href="/docs/start/">Get started →</a>
+					<a class={main} href="/docs/" data-docs="">Get started →</a>
 					<Command client:load run="anyseo init" small />
 				</div>
 			</div>
@@ -159,7 +159,7 @@ const GOOD = [
 				<li><b class="block font-semibold text-foreground">The type comes along</b>If <code>excerpt</code> can be empty, you are asked for a fallback.</li>
 				<li><b class="block font-semibold text-foreground">The sitemap uses it too</b><code>blogPost.list()</code> takes your posts, and leaves the drafts out.</li>
 			</ul>
-			<p class="mt-8 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/pages/">Pages and data, step by step →</a></p>
+			<p class="mt-8 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/v0/next/pages/" data-docs="pages">Pages and data, step by step →</a></p>
 		</div>
 	</section>
 
@@ -181,7 +181,7 @@ const GOOD = [
 				<p>Turn a mistake on and <code class="text-[0.9em]">anyseo check</code> reads the shop again, right here. You get a sentence and the fix. Your agent gets the same as data.</p>
 			</header>
 			<Breaker client:visible />
-			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/cli/">Run it on your own site →</a></p>
+			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/v0/core/cli/">Run it on your own site →</a></p>
 		</div>
 	</section>
 
@@ -192,7 +192,7 @@ const GOOD = [
 				<p>Your framework builds the site you have now. It does not remember the one that is live. <code class="text-[0.9em]">anyseo diff</code> compares the two before you publish, even if you changed framework in between.</p>
 			</header>
 			<Release client:visible />
-			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/cli/#diff">Add it to your CI →</a></p>
+			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/v0/core/cli/#diff">Add it to your CI →</a></p>
 		</div>
 	</section>
 
@@ -203,29 +203,29 @@ const GOOD = [
 				<p>You write what the page is. The types ask for what is missing, and the tags come out right.</p>
 			</header>
 			<div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-				<Card title="A route without SEO has a name" href="/docs/start/" class="lg:col-span-2">
+				<Card title="A route without SEO has a name" href="/docs/" docs="" class="lg:col-span-2">
 					<div slot="show" class={`${chip} max-w-lg`}>
 						<Code rows={["export const app = site.app([home, chair, guide]);"]} label="The app's pages" />
 						<p class="border-t bg-miss-soft px-4 py-3 font-mono text-xs leading-relaxed wrap-anywhere text-miss">Property '"Route without SEO: /about"' is missing</p>
 					</div>
 					anyseo reads the routes your framework already generates. Add a page and forget its SEO, and the typecheck tells you which one.
 				</Card>
-				<Card title="Out of the sitemap, by itself" href="/docs/sitemap/">
+				<Card title="Out of the sitemap, by itself" href="/docs/v0/next/sitemap/" docs="sitemap">
 					<div slot="show" class={chip}><Code rows={["meta: ({ post }) =>", "  post.draft", "    ? { index: false, title }", "    : { title, description },"]} label="A draft" /></div>
 					A draft gets its noindex and leaves the sitemap in the same line, so the two never disagree.
 				</Card>
-				<Card title="Rich results that Google accepts" href="/docs/structured-data/">
+				<Card title="Rich results that Google accepts" href="/docs/v0/next/structured-data/" docs="structured-data">
 					<div slot="show" class={chip}>
 						<Code rows={['product({ name: "The chair" })']} label="A product without a price" />
 						<p class="border-t bg-miss-soft px-4 py-3 font-mono text-xs leading-relaxed text-miss">needs offers, review or aggregateRating</p>
 					</div>
 					The builders ask for what Google asks for, not only for what schema.org allows.
 				</Card>
-				<Card title="Translations that point back" href="/docs/languages/">
+				<Card title="Translations that point back" href="/docs/v0/next/languages/" docs="languages">
 					<div slot="show" class={chip}><Code rows={['hreflang="en"  /en/chair', 'hreflang="es"  /es/chair', 'hreflang="x-default"  /en/chair']} label="The language tags" /></div>
 					Each language lists the others, because all of them come from one page.
 				</Card>
-				<Card title="Less code to keep" href="/docs/agents/" link="The whole test">
+				<Card title="Less code to keep" href="/docs/v0/core/agents/" link="The whole test">
 					<dl slot="show" class="grid w-full max-w-md gap-4">
 						{[plain, ours].map((run) => (
 							<div>
@@ -236,11 +236,11 @@ const GOOD = [
 					</dl>
 					{evals.model} built the same site four times each way. All of them came out right, and with anyseo it took more steps: {count.format(mean(ours.steps))} against {count.format(mean(plain.steps))}.
 				</Card>
-				<Card title="Your coding agent knows when it is done" href="/docs/agents/" class="lg:col-span-2">
+				<Card title="Your coding agent knows when it is done" href="/docs/v0/core/agents/" class="lg:col-span-2">
 					<div slot="show" class={`${chip} max-w-lg`}><Code rows={['{ "code": "SEO006",', '  "path": "/pricing",', '  "message": "The page … is not in the sitemap.",', '  "fix": "Return it from the page\'s .list(), or …" }']} label="An issue, as JSON" /></div>
 					Stable codes, a fix for each one and an exit code. There is an MCP server, and the guide ships inside the package.
 				</Card>
-				<Card title="What it will not do" href="/docs/start/" link="Read the docs">
+				<Card title="What it will not do" href="/docs/" docs="" link="Read the docs">
 					<ul slot="show" class="grid gap-2.5 text-sm">
 						{["Write your titles", "Promise a position", "Replace Nuxt SEO: it feeds it"].map((item) => <li class="flex items-center gap-2.5"><span class="grid size-5 place-items-center rounded-full bg-muted text-muted-foreground"><XIcon className="size-3" /></span>{item}</li>)}
 					</ul>
@@ -269,7 +269,7 @@ const GOOD = [
 				<p class="mt-4 max-w-lg text-muted-foreground sm:text-lg">The check works on any site, before you change a line of code.</p>
 				<div class="mt-8 w-full max-w-md text-left"><Command client:visible run="anyseo check https://your-site.com" /></div>
 				<div class="mt-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-					<a class={main} href="/docs/start/">Read the docs →</a>
+					<a class={main} href="/docs/" data-docs="">Read the docs →</a>
 					<a class={second} href="https://github.com/damianricobelli/anyseo"><GitHub /> Star on GitHub</a>
 				</div>
 			</div>

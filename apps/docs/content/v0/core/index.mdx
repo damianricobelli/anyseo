@@ -1,0 +1,34 @@
+---
+title: "For any site"
+search: "anyseo without a framework"
+description: "What works with no framework, or with one that is not in the list."
+---
+
+## Check a site as it is
+
+The [command line](/docs/cli/) reads what a site publishes, so it does not matter how it was made:
+
+<Command client:load run="anyseo check https://your-site.com" />
+
+`anyseo diff` compares that site with the version you are about to publish. Neither needs anyseo in the project.
+
+## Definitions without a framework
+
+`@anyseo/core` has the same `defineSite` as every framework's package, and `toHtml` returns the tags:
+
+<Command client:visible add="@anyseo/core" />
+
+```ts
+import { defineSite, toHtml } from "@anyseo/core";
+
+const site = defineSite({ url: "https://acme.com", name: "Acme" });
+const about = site.page("/about", { meta: { title: "About", description: "Who makes the chairs." } });
+
+toHtml(about.resolve()); // <title>About</title> …
+```
+
+`site.app([about]).fetch(request)` answers `/sitemap.xml` and `/robots.txt` in any server that uses `Request` and `Response`.
+
+## Your own binding
+
+Start from `createSite`. Each binding of ours is under 80 lines: they are in [`packages`](https://github.com/damianricobelli/anyseo/tree/main/packages).

@@ -27,12 +27,12 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
 
 `cache` makes the page and its metadata share one query.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/next/installation/).
 
 ## Requirements
 
 `next` >=16.0.0 <17, `react` ^19.0.0
 
-[Guide for Next.js](https://anyseo.dev/docs/frameworks/next/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for Next.js](https://anyseo.dev/docs/v0/next/) · [API](https://anyseo.dev/docs/v0/next/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

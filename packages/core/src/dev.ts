@@ -3,7 +3,7 @@
 
 declare const process: { env: { NODE_ENV?: string } };
 
-export const DOCS = "https://anyseo.dev/docs/errors/";
+export const DOCS = "https://anyseo.dev/docs/v0/core/errors/";
 
 /** Stable, searchable codes thrown or logged by the library. Codes below 100 belong to `anyseo check`. */
 export type Code =

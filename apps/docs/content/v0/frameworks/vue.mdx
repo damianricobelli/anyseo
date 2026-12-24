@@ -3,9 +3,6 @@ title: "Vue"
 description: "A single-page app in which each route has its own HTML."
 ---
 
-import Command from "../../../components/Command";
-import Lab from "../../../components/Lab";
-
 ## Install
 
 <Command client:idle add="@anyseo/vue @anyseo/vite @unhead/vue" />
@@ -26,13 +23,12 @@ import { createHead } from "@unhead/vue/client";
 createApp(App).use(createHead()).use(router).mount("#app");
 ```
 
-## In a page
+## Page
 
 ```vue title="src/pages/blog/[slug].vue"
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { blogPost } from "../../seo";
 
 const route = useRoute("/blog/[slug]");
 const post = ref<Post>();
@@ -46,20 +42,20 @@ blogPost.useSeo(() => ({ params: route.params, data: post.value && { post: post.
 
 Any ref works: your own composable, a store or a query library.
 
-## Try it
+## Sitemap
 
-This is that page, built and running.
+The `@anyseo/vite` plugin writes `sitemap.xml` and `robots.txt` in each build. There is nothing to add.
 
-<Lab client:visible only="vue" />
-
-## What the plugin does
+## More
 
 A single-page app sends the same HTML for every address. Google runs the JavaScript, but most link previews and many AI crawlers do not. The plugin writes one HTML per page with its own head, plus the sitemap and robots.txt.
 
-The content of the page is still drawn in the browser. If it matters for search, use a framework that renders it, such as [Nuxt](/docs/frameworks/nuxt/).
+The content of the page is still drawn in the browser. If it matters for search, use a framework that renders it, such as [Nuxt](/docs/nuxt/).
 
-## What changes
+## Changes
 
 Unhead writes the tags well. Nobody compares the routes with each other or with the sitemap: all six mistakes of [our test](/audit/) were published.
+
+## Notes
 
 - With routes written by hand, declare them in `Register`, from `@anyseo/vue`.

@@ -24,12 +24,12 @@ export const Route = createFileRoute("/blog/$slug")({
 
 `head` receives what `loader` returns. If the loader returns something else, the route does not compile.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/tanstack/installation/).
 
 ## Requirements
 
 `@tanstack/react-router` ^1.170.0
 
-[Guide for TanStack Router and Start](https://anyseo.dev/docs/frameworks/tanstack/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for TanStack Router and Start](https://anyseo.dev/docs/v0/tanstack/) · [API](https://anyseo.dev/docs/v0/tanstack/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

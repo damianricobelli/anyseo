@@ -24,12 +24,12 @@ blogPost.useSeo(() => ({ params, data: post.value && { post: post.value } }));
 
 It follows the refs it reads. While `post` is empty, the head is the site's name and never `noindex`.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/nuxt/installation/).
 
 ## Requirements
 
 `nuxt` ^4.0.0
 
-[Guide for Nuxt](https://anyseo.dev/docs/frameworks/nuxt/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for Nuxt](https://anyseo.dev/docs/v0/nuxt/) · [API](https://anyseo.dev/docs/v0/nuxt/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

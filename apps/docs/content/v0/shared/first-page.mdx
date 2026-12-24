@@ -1,0 +1,49 @@
+---
+title: "Your first page"
+search: "Set the SEO of a page in {{name}}"
+description: "A blog post in {{name}}: its definition, its data and the check of what you publish."
+---
+
+## Define it
+
+```ts title="{{seo}}"
+export const blogPost = site.page("{{/blog/[slug]}}", {
+	meta: ({ post }: { post: Post }) => ({
+		title: post.title,
+		description: post.excerpt,
+		type: "article",
+	}),
+});
+```
+
+## Use it with the data you already load
+
+<Part name="Page" />
+
+## Let the compiler finish the list
+
+{{name}} already knows your routes, and anyseo reads them. Each one without SEO is a type error with its name:
+
+```text
+Property '"Route without SEO: /about"' is missing
+```
+
+Add the page, or say that it has no SEO on purpose:
+
+```ts title="{{server}}"
+export const app = site.app([home], { ignore: ["/admin"] });
+```
+
+A route with parameters also says which pages exist: see [Sitemap and robots](/docs/sitemap/).
+
+## Check what you publish
+
+Types see your code. This reads the site you built:
+
+<Command client:visible run="anyseo check" />
+
+It needs no configuration, and also works on a running site: `npx anyseo check http://localhost:3000`.
+
+## Good to know
+
+<Part name="Notes" />

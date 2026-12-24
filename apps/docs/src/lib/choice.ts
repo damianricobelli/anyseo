@@ -1,14 +1,19 @@
 import { useSyncExternalStore } from "react";
 import { FRAMEWORKS, type FrameworkId } from "./frameworks";
+import { idOf, LATEST } from "./versions";
 
 const KEY = "framework";
 const CHANGED = "framework:change";
+export const FRAMEWORK_CHANGED = CHANGED;
 const known = (id: string | null): id is FrameworkId => FRAMEWORKS.some((item) => item.id === id);
 
-const read = (): FrameworkId => {
+/** The one the reader chose, if any. */
+export const savedFramework = (): FrameworkId | undefined => {
 	const saved = localStorage.getItem(KEY);
-	return known(saved) ? saved : "next";
+	return known(saved) ? saved : undefined;
 };
+export const docsPath = (id: string, page?: string) => `/docs/${idOf(LATEST, id, page || undefined)}/`;
+const read = (): FrameworkId => savedFramework() ?? "next";
 const subscribe = (notify: () => void) => {
 	window.addEventListener(CHANGED, notify);
 	window.addEventListener("storage", notify);

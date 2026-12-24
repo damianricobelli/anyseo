@@ -12,10 +12,12 @@ interface Props {
 	/** What the page's own definition returns: this layout adds no SEO of its own. */
 	head: string;
 	markdown?: string;
+	/** The framework of a page of the docs. */
+	scope?: string;
 }
-const { head, markdown } = Astro.props;
+const { head, markdown, scope } = Astro.props;
 const here = (path: string) => (Astro.url.pathname.startsWith(path) ? "page" : undefined);
-const groups = menu(await getCollection("docs"));
+const groups = menu(await getCollection("docs"), scope ?? "next");
 ---
 <!doctype html>
 <html lang="en" data-theme="light">
@@ -36,14 +38,27 @@ const groups = menu(await getCollection("docs"));
 			<div class="wrap">
 				<a class="brand" href="/" aria-label="anyseo, home"><img src="/icon.svg" alt="" width="28" height="28" />anyseo</a>
 				<nav aria-label="Main">
-					<a href="/docs/start/" aria-current={here("/docs")}>Docs</a>
+					<a href="/docs/" data-docs="" aria-current={here("/docs")}>Docs</a>
 					<a href="/audit/" aria-current={here("/audit")}>Audit</a>
 					<a class="wide" href="https://github.com/damianricobelli/anyseo">GitHub</a>
 				</nav>
-				<Search client:load groups={groups} />
+				<Search client:load groups={groups} scope={scope} />
 			</div>
 		</header>
 		<div id="content" tabindex="-1"><slot /></div>
 		<Footer />
+		<script>
+			import { docsPath, FRAMEWORK_CHANGED, savedFramework } from "../lib/choice";
+
+			// A link with data-docs goes to that page in the framework the reader chose.
+			const follow = () => {
+				const id = savedFramework();
+				if (!id) return;
+				for (const link of document.querySelectorAll<HTMLAnchorElement>("a[data-docs]"))
+					link.href = docsPath(id, link.dataset.docs);
+			};
+			follow();
+			addEventListener(FRAMEWORK_CHANGED, follow);
+		</script>
 	</body>
 </html>

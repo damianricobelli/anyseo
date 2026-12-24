@@ -127,7 +127,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const rows = [];
 let detail = "";
 await Promise.all(
-	["/", "/docs/start/", "/audit/"].flatMap((path) =>
+	["/", "/docs/v0/next/installation/", "/audit/"].flatMap((path) =>
 		[
 			["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
 			["desktop", { viewport: { width: 1440, height: 900 } }],

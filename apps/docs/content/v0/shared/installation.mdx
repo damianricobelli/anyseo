@@ -1,0 +1,45 @@
+---
+title: "Installation"
+search: "Install anyseo in {{name}}"
+description: "The {{name}} package, the types of your routes and the two files you write."
+---
+
+## Let it set up the project
+
+In a {{name}} project that already runs:
+
+<Command client:load run="anyseo init" />
+
+It finds {{name}}, writes the files below and never overwrites one of yours. At the end it prints the package to install and what goes in each page. Use `--dry-run` to see it first.
+
+## Or by hand
+
+<Part name="Install" />
+
+## The two files
+
+`{{seo}}` describes the site and its pages. The browser reads it too, so nothing private goes here.
+
+```ts title="{{seo}}"
+import { defineSite } from "{{package}}";
+
+export const site = defineSite({
+	url: "https://acme.com",
+	name: "Acme",
+	title: (page) => `${page} · Acme`,
+});
+
+export const home = site.page("/", {
+	meta: { title: "Home", description: "Chairs that last." },
+});
+```
+
+`{{server}}` joins them into the app, which knows every URL. It runs only on the server or in the build.
+
+```ts title="{{server}}"
+import { home, site } from "{{from}}";
+
+export const app = site.app([home]);
+```
+
+Next: [your first page](/docs/first-page/).

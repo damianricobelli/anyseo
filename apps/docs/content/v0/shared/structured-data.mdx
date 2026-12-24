@@ -1,14 +1,13 @@
 ---
 title: "Structured data"
-description: "Builders that ask for what Google requires, not for what schema.org allows."
+search: "Structured data (JSON-LD) in {{name}}"
+description: "JSON-LD builders for {{name}} that ask for what Google requires, not for what schema.org allows."
 ---
-
-import Validator from "../../components/Validator";
 
 ## Use a builder
 
 ```ts
-import { product } from "@anyseo/next";
+import { product } from "{{package}}";
 
 meta: {
 	title: "The Oak chair",
@@ -21,6 +20,8 @@ meta: {
 ```
 
 A product with only a name is valid for schema.org and useless for Google, which needs an offer, a review or a rating. Here it does not compile.
+
+<Part name="Structured data" optional />
 
 ## Try the rules
 

@@ -27,7 +27,7 @@ export const home = site.page("/", {
 Property '"Route without SEO: /about"' is missing
 ```
 
-Read the documentation at [anyseo.dev](https://anyseo.dev/docs/start/).
+Read the documentation at [anyseo.dev](https://anyseo.dev/docs/).
 
 ## Packages
 

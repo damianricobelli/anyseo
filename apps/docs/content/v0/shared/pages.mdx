@@ -1,6 +1,7 @@
 ---
 title: "Pages and data"
-description: "One definition per page, fed by the data your route already loads."
+search: "Pages and data in {{name}}"
+description: "One definition per page, fed by the data your {{name}} route already loads."
 ---
 
 ## A fixed page
@@ -18,7 +19,7 @@ export const about = site.page("/about", {
 Make `meta` a function and declare what it reads. The page then asks for exactly that, wherever you use it.
 
 ```ts
-export const blogPost = site.page("/blog/[slug]", {
+export const blogPost = site.page("{{/blog/[slug]}}", {
 	meta: ({ post }: { post: Post }) => ({
 		title: post.title,
 		description: post.excerpt,
@@ -30,7 +31,9 @@ export const blogPost = site.page("/blog/[slug]", {
 
 If `post.excerpt` can be missing, this does not compile: `description can be empty: add a fallback, or return index: false`.
 
-anyseo never fetches. It reads what your loader, `useAsyncData` or `load` returned, so there is no second query.
+anyseo never fetches. It reads what your page already loaded, so there is no second query:
+
+{{sample}}
 
 ## A page that must not be in search
 

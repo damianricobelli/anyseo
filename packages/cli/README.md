@@ -13,6 +13,6 @@ npx anyseo mcp                       # check, diff and explain, for agents
 
 Each problem has a stable code, a sentence and a fix. `check` and `diff` exit with 1 when there are errors, and every command takes `--json`.
 
-[Command line](https://anyseo.dev/docs/cli/) · [Every error](https://anyseo.dev/docs/errors/) · [Agents](https://anyseo.dev/docs/agents/)
+[Command line](https://anyseo.dev/docs/v0/core/cli/) · [Every error](https://anyseo.dev/docs/v0/core/errors/) · [Agents](https://anyseo.dev/docs/v0/core/agents/)
 
 MIT

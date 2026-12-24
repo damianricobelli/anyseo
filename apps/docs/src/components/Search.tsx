@@ -3,14 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useFramework } from "@/lib/choice";
+import { CORE } from "@/lib/versions";
 
 interface Hit {
 	url: string;
-	meta: { title: string };
+	meta: { title: string; where?: string };
 	excerpt: string;
 }
 interface Pagefind {
-	debouncedSearch(text: string): Promise<{ results: { data(): Promise<Hit> }[] } | null>;
+	debouncedSearch(text: string, options: { filters: object }): Promise<{ results: { data(): Promise<Hit> }[] } | null>;
 }
 export interface Group {
 	title: string;
@@ -23,7 +25,10 @@ const setTheme = () => {
 	localStorage.setItem("theme", dataset.theme);
 };
 
-export default function Search({ groups }: { groups: Group[] }) {
+export default function Search({ groups, scope }: { groups: Group[]; scope?: string }) {
+	const [chosen] = useFramework();
+	// The same page exists in every framework, so the results are those of one, and of the pages for any.
+	const wanted = scope && scope !== CORE ? scope : chosen;
 	const [open, setOpen] = useState(false);
 	const [text, setText] = useState("");
 	const [hits, setHits] = useState<Hit[]>([]);
@@ -49,7 +54,9 @@ export default function Search({ groups }: { groups: Group[] }) {
 				// Pagefind writes this file after the build, so `astro dev` has none.
 				const path = "/pagefind/pagefind.js";
 				engine.current ??= import(/* @vite-ignore */ path);
-				const found = await (await engine.current).debouncedSearch(text);
+				const found = await (await engine.current).debouncedSearch(text, {
+					filters: { docs: { any: [wanted, CORE] } },
+				});
 				if (!found) return;
 				const next = await Promise.all(found.results.slice(0, 8).map((result) => result.data()));
 				if (current) setHits(next);
@@ -60,7 +67,7 @@ export default function Search({ groups }: { groups: Group[] }) {
 		return () => {
 			current = false;
 		};
-	}, [open, text]);
+	}, [open, text, wanted]);
 	const go = (href: string) => {
 		setOpen(false);
 		location.href = href;
@@ -112,7 +119,10 @@ export default function Search({ groups }: { groups: Group[] }) {
 										>
 											<FileTextIcon className="mt-0.5" />
 											<span className="grid min-w-0">
-												<b className="font-semibold">{hit.meta.title}</b>
+												<b className="font-semibold">
+													{hit.meta.title}
+													<span className="ms-2 text-xs font-normal text-muted-foreground">{hit.meta.where}</span>
+												</b>
 												<span
 													className="line-clamp-2 text-muted-foreground"
 													// biome-ignore lint/security/noDangerouslySetInnerHtml: our own pages, already escaped by Pagefind

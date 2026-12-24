@@ -3,9 +3,6 @@ title: "Astro"
 description: "The route types Astro does not publish, and a head in one line."
 ---
 
-import Command from "../../../components/Command";
-import Lab from "../../../components/Lab";
-
 ## Install
 
 <Command client:idle add="@anyseo/astro" />
@@ -21,11 +18,10 @@ export default defineConfig({
 
 The integration writes the types of your routes each time Astro resolves them.
 
-## In a page
+## Page
 
 ```astro title="src/pages/blog/[slug].astro"
 ---
-import { blogPost } from "../../seo";
 
 export async function getStaticPaths() {
 	const posts = await getPosts();
@@ -45,27 +41,23 @@ A page rendered on demand has no `getStaticPaths`: there, `const post = await ge
 
 `head` returns HTML that is already escaped.
 
-Typecheck with `astro check`, from `@astrojs/check`. It needs TypeScript 6 for now. `tsc` does not read `.astro` files, so it would miss a page that passes the wrong data.
-
-## Try it
-
-This is that page, built and running.
-
-<Lab client:visible only="astro" />
-
 ## Sitemap
 
 ```ts title="src/pages/sitemap.xml.ts"
 import type { APIRoute } from "astro";
-import { app } from "../seo.server";
 
 export const GET: APIRoute = ({ request }) => app.fetch(request);
 ```
 
 It replaces `@astrojs/sitemap`. Remove that one, or you will publish two.
 
-## What changes
+## Changes
 
 `@astrojs/sitemap` lists every page Astro builds and excludes redirects. It does not open them, so in [our test](/audit/) the noindex draft was listed.
 
 This site is built with it.
+
+## Notes
+
+- Typecheck with `astro check`, from `@astrojs/check`. It needs TypeScript 6 for now. `tsc` does not read `.astro` files, so it would miss a page that passes the wrong data.
+- With `trailingSlash: "always"`, set it in `defineSite` too.

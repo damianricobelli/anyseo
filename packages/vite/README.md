@@ -14,6 +14,6 @@ import anyseo from "@anyseo/vite";
 export default defineConfig({ plugins: [anyseo()] });
 ```
 
-Requires `vite` ^8.0.0. See it in use in the [guide for Vue](https://anyseo.dev/docs/frameworks/vue/).
+Requires `vite` ^8.0.0. See it in use in the [guide for Vue](https://anyseo.dev/docs/v0/vue/).
 
 MIT

@@ -3,9 +3,6 @@ title: "Nuxt"
 description: "The data Nuxt SEO does not have, through its own modules."
 ---
 
-import Command from "../../../components/Command";
-import Lab from "../../../components/Lab";
-
 ## Install
 
 <Command client:idle add="@anyseo/nuxt" />
@@ -19,7 +16,7 @@ export default defineNuxtConfig({
 
 The definitions go in `shared/seo.ts` and the app in `server/seo.ts`.
 
-## In a page
+## Page
 
 ```vue title="app/pages/blog/[slug].vue"
 <script setup lang="ts">
@@ -37,21 +34,17 @@ blogPost.useSeo(() => ({ params: route.params, data: post.value && { post: post.
 
 It follows the refs it reads. While `post` is empty, the head is the site's name and never `noindex`.
 
-## Try it
+## Sitemap
 
-This is that page, built and running.
-
-<Lab client:visible only="nuxt" />
-
-## With Nuxt SEO
-
-Keep it. Nuxt SEO is the most complete SEO toolkit of the eight frameworks, and here it still writes the sitemap and robots.txt. The module gives it your pages with their dates and translations, which it cannot know in a site rendered on demand.
+The module does it. Keep Nuxt SEO if you have it: it is the most complete SEO toolkit of the eight frameworks, and here it still writes the sitemap and robots.txt. The module gives it your pages with their dates and translations, which it cannot know in a site rendered on demand.
 
 Without Nuxt SEO, the module serves both files itself.
 
-## What changes
+## Changes
 
 In [our test](/audit/), a noindex draft stayed in the sitemap of the server-rendered site. Nuxt SEO reads that tag only when it prerenders. A page with no description, a one-way translation and an incomplete product were published in both modes.
+
+## Notes
 
 - Routes are written as Vue Router sees them: `/blog/:slug()`.
 - The module turns on `experimental.typedPages`, where the route types come from.

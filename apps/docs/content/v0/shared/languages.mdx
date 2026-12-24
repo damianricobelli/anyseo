@@ -1,6 +1,7 @@
 ---
 title: "Languages"
-description: "Translations that point at each other, from one page definition."
+search: "Languages and hreflang in {{name}}"
+description: "Translations that point at each other in {{name}}, from one page definition."
 ---
 
 ## Turn it on
@@ -17,7 +18,7 @@ export const site = defineSite({
 A route parameter called `locale` or `lang` is now the language.
 
 ```ts
-export const guide = site.page("/[locale]/guide", {
+export const guide = site.page("{{/[locale]/guide}}", {
 	meta: (_: void, { locale }) =>
 		locale === "es"
 			? { title: "Guía", description: "Cómo cuidar tu silla." }
@@ -30,7 +31,7 @@ Each version lists every other one, itself and `x-default`. Google ignores a tra
 ## Addresses that change
 
 ```ts
-export const blogPost = site.page("/[locale]/blog/[slug]", {
+export const blogPost = site.page("{{/[locale]/blog/[slug]}}", {
 	meta: ({ post }: { post: Post }) => ({ title: post.title, description: post.excerpt }),
 	alternates: ({ post }: { post: Post }) => ({
 		en: { slug: post.slugs.en },

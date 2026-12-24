@@ -25,12 +25,12 @@ export class Post {
 
 It follows the signals it reads.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/angular/installation/).
 
 ## Requirements
 
 `@angular/core` ^22.0.0, `@angular/platform-browser` ^22.0.0
 
-[Guide for Angular](https://anyseo.dev/docs/frameworks/angular/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for Angular](https://anyseo.dev/docs/v0/angular/) · [API](https://anyseo.dev/docs/v0/angular/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

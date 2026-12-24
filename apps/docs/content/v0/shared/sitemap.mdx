@@ -1,6 +1,7 @@
 ---
 title: "Sitemap and robots"
-description: "Every indexable page, once, without a list to keep by hand."
+search: "Sitemap and robots.txt in {{name}}"
+description: "Every indexable page of a {{name}} site, once, without a list to keep by hand."
 ---
 
 ## Fixed pages are already in it
@@ -11,7 +12,7 @@ description: "Every indexable page, once, without a list to keep by hand."
 
 Say which ones exist with `.list()`, in the server file:
 
-```ts title="seo.server.ts"
+```ts title="{{server}}"
 export const app = site.app([
 	home,
 	blogPost.list(async () =>
@@ -26,7 +27,7 @@ export const app = site.app([
 
 List all of them, drafts included. The page's own `meta` decides which ones are indexable, so the sitemap and the `noindex` tag cannot disagree.
 
-Forgetting it is a type error: `Missing .list() for: /blog/[slug]`.
+Forgetting it is a type error: `Missing .list() for: {{/blog/[slug]}}`.
 
 | | |
 | --- | --- |
@@ -35,13 +36,17 @@ Forgetting it is a type error: `Missing .list() for: /blog/[slug]`.
 
 ## Serve it
 
-`app.fetch(request)` answers `/sitemap.xml` and `/robots.txt`. Past 50,000 URLs it splits the sitemap by itself.
+<Part name="Sitemap" />
 
-If your build is a folder with no server:
+`app.fetch(request)` answers `/sitemap.xml` and `/robots.txt`. Past 50,000 URLs it splits the sitemap by itself.
+<Only not="nuxt angular vue">
+
+If your build is a folder with no server and no such route, write both files after it:
 
 ```bash
-npx anyseo emit --app src/seo.server.ts
+npx anyseo emit --app {{server}}
 ```
+</Only>
 
 ## robots.txt
 

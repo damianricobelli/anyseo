@@ -170,6 +170,10 @@ dialog mark,
 	color: var(--link);
 	border-color: var(--link);
 }
+.docs > .open-menu {
+	display: grid;
+	gap: 0.6rem;
+}
 .docs > .menu,
 .toc {
 	display: none;
@@ -300,7 +304,7 @@ dialog mark,
 		overflow-y: auto;
 		scrollbar-width: thin;
 		scrollbar-color: transparent transparent;
-		padding-bottom: 2rem;
+		padding-block: 1.4rem 2rem;
 	}
 	.docs > .open-menu {
 		display: none;

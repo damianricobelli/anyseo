@@ -1,6 +1,7 @@
 ---
 title: "Testing"
-description: "The head is plain data, so a test needs no browser."
+search: "Test the SEO of a {{name}} site"
+description: "In {{name}} the head is plain data too, so a test needs no browser."
 ---
 
 ## One page
@@ -9,7 +10,7 @@ description: "The head is plain data, so a test needs no browser."
 
 ```ts
 import { expect, test } from "vitest";
-import { blogPost } from "./seo";
+import { blogPost } from "{{testFrom}}";
 
 test("a draft stays out of search", () => {
 	const head = blogPost.resolve({
@@ -24,7 +25,7 @@ test("a draft stays out of search", () => {
 ## Every URL
 
 ```ts
-import { app } from "./seo.server";
+import { app } from "{{serverFrom}}";
 
 test("the sitemap has no drafts", async () => {
 	const paths = (await app.entries()).map((entry) => entry.path);

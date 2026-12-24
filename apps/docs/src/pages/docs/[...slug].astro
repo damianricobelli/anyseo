@@ -1,8 +1,11 @@
 ---
-import { type CollectionEntry, getCollection, getEntry, render } from "astro:content";
+import { type CollectionEntry, getCollection, render } from "astro:content";
 import Menu from "../../components/Menu";
+import Switcher from "../../components/Switcher";
 import Base from "../../layouts/Base.astro";
-import { menu, ORDER } from "../../lib/nav";
+import { FRAMEWORKS } from "../../lib/frameworks";
+import { elsewhere, menu, nameOf } from "../../lib/nav";
+import { CORE, idOf, LATEST, parse, VERSIONS } from "../../lib/versions";
 import { docs } from "../../seo";
 
 export const getStaticPaths = async () =>
@@ -10,18 +13,40 @@ export const getStaticPaths = async () =>
 const { entry } = Astro.props as { entry: CollectionEntry<"docs"> };
 const { Content, headings } = await render(entry);
 const all = await getCollection("docs");
-const title = (id: string) => all.find((item) => item.id === id)?.data.title ?? id;
-const lost = all.filter((item) => !ORDER.includes(item.id));
-if (lost.length) throw new Error(`Not in the menu: ${lost.map((item) => item.id).join(", ")}`);
-const groups = menu(all);
-const at = ORDER.indexOf(entry.id);
-const [before, after] = [ORDER[at - 1], ORDER[at + 1]];
+const { version, scope, page } = parse(entry.id);
+const groups = menu(all, scope, version);
+const order = groups.flatMap((group) => group.items);
+const at = order.findIndex((item) => item.id === entry.id);
+if (at < 0) throw new Error(`Not in the menu: ${entry.id}`);
+const [before, after] = [order[at - 1], order[at + 1]];
+const frameworks = elsewhere(all, entry.id).map((item) => ({
+	id: item.scope,
+	title: item.name,
+	note: item.scope === CORE ? "The command, and no framework" : `@anyseo/${item.scope}`,
+	href: `/docs/${item.id}/`,
+	active: item.scope === scope,
+}));
+const versions = VERSIONS.map((id) => {
+	const same = idOf(id, scope, page);
+	return {
+		id,
+		title: id,
+		note: id === LATEST ? "The latest" : "An older version",
+		href: `/docs/${all.some((item) => item.id === same) ? same : idOf(id, scope)}/`,
+		active: id === version,
+	};
+});
+const newer = version === LATEST ? undefined : versions[0];
 const toc = headings.filter((heading) => heading.depth === 2);
 ---
-<Base head={docs.head({ params: { slug: entry.id }, data: entry.data })} markdown={`/docs/${entry.id}.md`}>
+<Base scope={scope} head={docs.head({ params: { slug: entry.id }, data: { ...entry.data, framework: nameOf(scope), home: idOf(version, scope) } })} markdown={`/docs/${entry.id}.md`}>
 	<div class="wrap docs">
-		<div class="open-menu"><Menu client:idle groups={groups} current={docs.path({ slug: entry.id })} /></div>
+		<div class="open-menu">
+			<Switcher client:load frameworks={frameworks} versions={versions} />
+			<Menu client:idle groups={groups} current={docs.path({ slug: entry.id })} />
+		</div>
 		<nav class="menu" aria-label="Docs">
+			<div class="mb-6"><Switcher client:load frameworks={frameworks} versions={versions} /></div>
 			{groups.map((group) => (
 				<section>
 					<h2>{group.title}</h2>
@@ -29,13 +54,14 @@ const toc = headings.filter((heading) => heading.depth === 2);
 				</section>
 			))}
 		</nav>
-		<main class="prose" data-pagefind-body>
+		<main class="prose" data-pagefind-body data-pagefind-filter={`docs:${scope}`} data-pagefind-meta={`where:${nameOf(scope)}`}>
+			{newer && <p class="note" data-pagefind-ignore>These are the docs of {version}. The latest is <a href={newer.href}>{newer.title}</a>.</p>}
 			<h1>{entry.data.title}</h1>
 			<p class="lead">{entry.data.description}</p>
 			<Content />
 			<nav class="pager" aria-label="More pages" data-pagefind-ignore>
-				{before && <a href={docs.path({ slug: before })}><small>Before</small>{title(before)}</a>}
-				{after && <a class="next" href={docs.path({ slug: after })}><small>Next</small>{title(after)}</a>}
+				{before && <a href={before.href}><small>Before</small>{before.title}</a>}
+				{after && <a class="next" href={after.href}><small>Next</small>{after.title}</a>}
 			</nav>
 		</main>
 		<aside class="toc">
@@ -48,6 +74,12 @@ const toc = headings.filter((heading) => heading.depth === 2);
 			<a class="link mt-6 inline-block text-sm" href={`/docs/${entry.id}.md`}>This page as Markdown</a>
 		</aside>
 	</div>
+	{FRAMEWORKS.some((item) => item.id === scope) && (
+		<script is:inline define:vars={{ scope }}>
+			// The rest of the site follows the framework of the docs that were read last.
+			localStorage.setItem("framework", scope);
+		</script>
+	)}
 	<script>
 		const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc li a")];
 		const mark = (current?: Element) => {

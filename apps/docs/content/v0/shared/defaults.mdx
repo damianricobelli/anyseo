@@ -1,6 +1,7 @@
 ---
 title: "Defaults and sections"
-description: "What every page shares, and how a section changes it."
+search: "SEO defaults and sections in {{name}}"
+description: "What every page of a {{name}} site shares, and how a section changes it."
 ---
 
 ## For the whole site
@@ -25,7 +26,7 @@ export const site = defineSite({
 ```ts
 const blog = site.extend({ title: (page) => `${page} · Acme Journal`, type: "article" });
 
-export const blogPost = blog.page("/blog/[slug]", { … });
+export const blogPost = blog.page("{{/blog/[slug]}}", { … });
 ```
 
 ## Any other tag

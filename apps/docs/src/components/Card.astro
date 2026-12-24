@@ -3,15 +3,17 @@ interface Props {
 	title: string;
 	href: string;
 	link?: string;
+	/** The page of the docs, to follow the reader's framework. */
+	docs?: string;
 	class?: string;
 }
-const { title, href, link = "Learn more", class: name } = Astro.props;
+const { title, href, link = "Learn more", docs, class: name } = Astro.props;
 ---
 <article class:list={["flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs", name]}>
 	<div class="dots flex min-h-52 flex-1 items-center justify-center border-b bg-muted/40 p-6"><slot name="show" /></div>
 	<div class="p-6">
 		<h3 class="text-base tracking-[-0.01em]">{title}</h3>
 		<p class="mt-2 text-sm leading-relaxed text-muted-foreground"><slot /></p>
-		<a class="mt-4 inline-block text-sm font-medium text-primary hover:underline" href={href}>{link} →</a>
+		<a class="mt-4 inline-block text-sm font-medium text-primary hover:underline" href={href} data-docs={docs}>{link} →</a>
 	</div>
 </article>

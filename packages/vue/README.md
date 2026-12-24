@@ -23,12 +23,12 @@ blogPost.useSeo(() => ({ params, data: post.value && { post: post.value } }));
 </script>
 ```
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/vue/installation/).
 
 ## Requirements
 
 `@unhead/vue` ^3.0.0, `vue` ^3.5.0, `vue-router` ^5.0.0
 
-[Guide for Vue](https://anyseo.dev/docs/frameworks/vue/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for Vue](https://anyseo.dev/docs/v0/vue/) · [API](https://anyseo.dev/docs/v0/vue/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

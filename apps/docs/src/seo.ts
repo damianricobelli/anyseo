@@ -22,14 +22,30 @@ export const audit = site.page("/audit", {
 			"The same site with the same six SEO mistakes, built in Next.js, Nuxt, TanStack Start, React Router, SvelteKit, Astro, Angular and Vue.",
 	},
 });
+export const docsHome = site.page("/docs", {
+	meta: {
+		title: "Docs for your framework",
+		description:
+			"Choose Next.js, Nuxt, TanStack, React Router, SvelteKit, Astro, Angular or Vue. Each one has its own docs, with its own code.",
+	},
+});
+interface Doc {
+	title: string;
+	description: string;
+	search?: string;
+	/** The framework's name and the address of its introduction. */
+	framework: string;
+	home: string;
+}
 export const docs = site.page("/docs/[...slug]", {
-	meta: ({ title, description }: { title: string; description: string }, { url }) => ({
-		title,
+	meta: ({ title, description, search, framework, home }: Doc, { url }) => ({
+		title: search ?? title,
 		description,
 		type: "article",
 		schema: [
 			breadcrumbs([
-				{ name: "Docs", url: "https://anyseo.dev/docs/start/" },
+				{ name: "Docs", url: "https://anyseo.dev/docs/" },
+				{ name: framework, url: `https://anyseo.dev/docs/${home}/` },
 				{ name: title, url },
 			]),
 		],

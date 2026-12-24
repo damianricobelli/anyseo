@@ -3,18 +3,14 @@ title: "TanStack Start and Router"
 description: "From your loader to the head, with the types of your route."
 ---
 
-import Command from "../../../components/Command";
-import Lab from "../../../components/Lab";
-
 ## Install
 
 <Command client:idle add="@anyseo/tanstack" />
 
-## In a route
+## Page
 
 ```tsx title="src/routes/blog.$slug.tsx"
 import { createFileRoute } from "@tanstack/react-router";
-import { blogPost } from "../seo";
 
 export const Route = createFileRoute("/blog/$slug")({
 	loader: async ({ params }) => ({ post: await getPost(params.slug) }),
@@ -24,12 +20,6 @@ export const Route = createFileRoute("/blog/$slug")({
 ```
 
 `head` receives what `loader` returns. If the loader returns something else, the route does not compile.
-
-## Try it
-
-This is that page, built and running.
-
-<Lab client:visible only="tanstack" />
 
 ## Sitemap
 
@@ -43,9 +33,11 @@ export const Route = createFileRoute("/sitemap.xml")({
 
 The import inside the handler keeps your database out of the browser.
 
-## What changes
+## Changes
 
 Start can write a sitemap from the pages it prerenders. It does not read their `noindex`, so in [our test](/audit/) the draft was listed.
+
+## Notes
 
 - A route with no `loader` compiles, since its data is just absent. In development you get [SEO102](/docs/errors/#seo102).
 - Keep `<HeadContent />` in the root route. Without it no head is written.

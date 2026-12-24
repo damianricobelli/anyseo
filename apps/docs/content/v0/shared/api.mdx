@@ -1,9 +1,10 @@
 ---
 title: "API"
-description: "Everything the packages export."
+search: "API of {{package}}"
+description: "Everything {{package}} exports."
 ---
 
-Every `@anyseo/<framework>` package exports `defineSite`, the structured data builders and the types.
+`{{package}}` exports `defineSite`, the structured data builders and the types.
 
 ## defineSite(config)
 
@@ -38,17 +39,25 @@ Every `@anyseo/<framework>` package exports `defineSite`, the structured data bu
 | `page.url(params)` | The absolute URL |
 | `page.resolve({ params, data, search })` | The head as data |
 | `page.list(entries)` | Its URLs, for `site.app` |
-
-And one more, depending on the framework:
-
-| | |
-| --- | --- |
-| Next.js | `page.metadata(load?)`, `<page.JsonLd />` |
-| Nuxt, Vue, Angular | `page.useSeo(() => ({ params, data }))` |
-| TanStack | `page.head` |
-| React Router | `page.meta` |
-| SvelteKit | `<page.Seo />` |
-| Astro | `page.head({ params, data })` |
+<Only is="next">
+| `page.metadata(load?)` | The `generateMetadata` of the page |
+| `<page.JsonLd />` | Its structured data |
+</Only>
+<Only is="nuxt vue angular">
+| `page.useSeo(() => ({ params, data }))` | Its head, which follows what it reads |
+</Only>
+<Only is="tanstack">
+| `page.head` | The route's `head` |
+</Only>
+<Only is="react-router">
+| `page.meta` | The route's `meta` |
+</Only>
+<Only is="svelte">
+| `<page.Seo />` | Its head, as a component |
+</Only>
+<Only is="astro">
+| `page.head({ params, data })` | Its head, as HTML |
+</Only>
 
 ## site.extend(defaults)
 
@@ -67,7 +76,3 @@ The same site with another `title`, `image` or `type`.
 | `app.entries()` | Every indexable URL |
 | `app.pages()` | Every listed page, indexable or not |
 | `app.sitemap()`, `app.robots()` | The files, as text |
-
-## Without a framework
-
-`@anyseo/core` has the same `defineSite`, and `toHtml(page.resolve(…))` returns the tags. To write your own binding, start from `createSite`: each one here is under 80 lines.

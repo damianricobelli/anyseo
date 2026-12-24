@@ -1,0 +1,40 @@
+---
+title: "anyseo for {{name}}"
+search: "Typed SEO for {{name}}"
+description: "{{about}}"
+---
+
+You define each page once. Its title, canonical, social tags, translations, structured data and place in the sitemap come from that definition, typed with the routes your project already has.
+
+```ts title="{{seo}}"
+export const blogPost = site.page("{{/blog/[slug]}}", {
+	meta: ({ post }: { post: Post }) =>
+		post.draft
+			? { index: false, title: post.title }
+			: { title: post.title, description: post.excerpt },
+});
+```
+
+The page gives it the data it already loaded:
+
+{{sample}}
+
+If the route returns something else, it does not compile. A draft gets its `noindex` and leaves the sitemap by itself.
+
+## See it running
+
+This is that page, built with {{name}}.
+
+<Lab client:visible only="{{id}}" />
+
+## What {{name}} leaves to you
+
+<Part name="Changes" />
+
+<Part name="More" optional />
+
+## Where to go next
+
+- [Installation](/docs/installation/): the package and the two files.
+- [Your first page](/docs/first-page/): from the definition to a checked build.
+- [Command line](/docs/cli/): try `anyseo check` on your site today, before you change any code.

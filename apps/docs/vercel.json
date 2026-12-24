@@ -14,5 +14,17 @@
 				}
 			]
 		}
+	],
+	"redirects": [
+		{
+			"source": "/docs/latest/:path*",
+			"destination": "/docs/v0/:path*",
+			"permanent": false
+		},
+		{
+			"source": "/changelog",
+			"destination": "/docs/v0/core/changelog/",
+			"permanent": false
+		}
 	]
 }

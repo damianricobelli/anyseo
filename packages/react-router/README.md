@@ -19,12 +19,12 @@ export const loader = async ({ params }: Route.LoaderArgs) => ({ post: await get
 export const meta: Route.MetaFunction = blogPost.meta;
 ```
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/react-router/installation/).
 
 ## Requirements
 
 `react-router` ^8.0.0
 
-[Guide for React Router](https://anyseo.dev/docs/frameworks/react-router/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for React Router](https://anyseo.dev/docs/v0/react-router/) · [API](https://anyseo.dev/docs/v0/react-router/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

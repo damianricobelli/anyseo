@@ -27,12 +27,12 @@ const post = await getPost(slug);
 
 `head` returns HTML that is already escaped.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/start/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/astro/installation/).
 
 ## Requirements
 
 `astro` ^7.0.0
 
-[Guide for Astro](https://anyseo.dev/docs/frameworks/astro/) · [API](https://anyseo.dev/docs/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+[Guide for Astro](https://anyseo.dev/docs/v0/astro/) · [API](https://anyseo.dev/docs/v0/astro/api/) · [What each framework lets through](https://anyseo.dev/audit/)
 
 MIT

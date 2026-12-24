@@ -8,6 +8,6 @@ Use the package of your framework instead, if there is one: it brings this one a
 npm install @anyseo/core
 ```
 
-[Get started](https://anyseo.dev/docs/start/) · [API](https://anyseo.dev/docs/api/)
+[Get started](https://anyseo.dev/docs/) · [API](https://anyseo.dev/docs/v0/core/)
 
 MIT
