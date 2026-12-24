@@ -88,7 +88,7 @@ export async function changelog(root: string, version: string, id?: FrameworkId)
 	return `---
 title: "Changelog"
 search: "Changelog${name ? ` of anyseo for ${name}` : " of every anyseo package"}"
-description: "${name ? `What changed in each release for a ${name} project: its package, the core and the command.` : "What changed in each release, in every package."}"
+description: "${name ? `What changed in each release for a ${name} project: its package, the core and the command.` : "What changed in each release of anyseo: the core, the command and the package of every framework."}"
 ---
 
 Every package shares one version, so \`@anyseo/${id ?? "next"}\` goes with the \`@anyseo/cli\` of the same number.

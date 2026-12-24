@@ -13,7 +13,7 @@ export const app = site.app(
 				const { version, scope } = parse(id);
 				return {
 					params: { slug: id },
-					data: { ...data, framework: nameOf(scope), home: idOf(version, scope) },
+					data: { ...data, framework: nameOf(scope), home: idOf(version, scope), scope },
 				};
 			}),
 		),

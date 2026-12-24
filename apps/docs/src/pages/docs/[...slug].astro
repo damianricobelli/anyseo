@@ -39,7 +39,7 @@ const versions = VERSIONS.map((id) => {
 const newer = version === LATEST ? undefined : versions[0];
 const toc = headings.filter((heading) => heading.depth === 2);
 ---
-<Base scope={scope} head={docs.head({ params: { slug: entry.id }, data: { ...entry.data, framework: nameOf(scope), home: idOf(version, scope) } })} markdown={`/docs/${entry.id}.md`}>
+<Base scope={scope} head={docs.head({ params: { slug: entry.id }, data: { ...entry.data, framework: nameOf(scope), home: idOf(version, scope), scope } })} markdown={`/docs/${entry.id}.md`}>
 	<div class="wrap docs">
 		<div class="open-menu">
 			<Switcher client:load frameworks={frameworks} versions={versions} />

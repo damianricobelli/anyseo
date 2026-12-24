@@ -12,6 +12,9 @@ function Switch({
 }) {
 	return (
 		<SwitchPrimitive.Root
+			// A real button takes its name from the label around it.
+			nativeButton
+			render={<button type="button" />}
 			data-slot="switch"
 			data-size={size}
 			className={cn(

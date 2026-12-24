@@ -6,6 +6,15 @@
 	"trailingSlash": true,
 	"headers": [
 		{
+			"source": "/docs/:path(.*).md",
+			"headers": [
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex"
+				}
+			]
+		},
+		{
 			"source": "/_astro/(.*)",
 			"headers": [
 				{

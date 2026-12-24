@@ -245,7 +245,7 @@ export default function Bench({ initial = DRAFT }: { initial?: Draft }) {
 												<ToggleGroupItem
 													key={code}
 													value={code}
-													aria-label={code === "en" ? `${name}, the default` : name}
+													aria-label={code === "en" ? `${code}: ${name}, the default` : `${code}: ${name}`}
 													title={name}
 													disabled={code === "en"}
 													className="min-w-9 font-mono text-xs disabled:opacity-100 aria-pressed:border-primary/50 aria-pressed:bg-primary/10 aria-pressed:text-primary"
