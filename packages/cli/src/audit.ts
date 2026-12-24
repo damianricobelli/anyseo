@@ -81,6 +81,29 @@ export const isPage = (page: Found) => page.status === 200 && !!page.head && !pa
 /** A page may ask who is reading. That is not a broken link. */
 const isBroken = (status: number) => status === 0 || (status >= 400 && ![401, 403, 405, 429].includes(status));
 
+const names = {
+	language: new Intl.DisplayNames("en", { type: "language", fallback: "none" }),
+	region: new Intl.DisplayNames("en", { type: "region", fallback: "none" }),
+};
+/** What a hreflang should say when it is wrong, or `null` when there is nothing close to it. */
+function wrongLanguage(code: string): string | null | undefined {
+	if (code.toLowerCase() === "x-default") return undefined;
+	const parts = /^([a-z]{2,3})(?:-([a-z]{4}))?(?:-([a-z]{2}|\d{3}))?$/i.exec(code);
+	const [, language, , region] = parts ?? [];
+	// Someone meant this one.
+	const close = /^[a-z]{2,3}_[a-z]{2}$/i.test(code) ? code.replace("_", "-") : null;
+	if (!language || !names.language.of(language)) return close;
+	if (!region) return undefined;
+	// The European Union is not a country, and "ZZ" is nobody's.
+	if (/^(eu|un|zz)$/i.test(region) || !names.region.of(region.toUpperCase())) return language.toLowerCase();
+	// "UK" and countries that no longer exist have another code today.
+	const [today = ""] = Intl.getCanonicalLocales(`und-${region}`);
+	return today.toLowerCase() === `und-${region}`.toLowerCase()
+		? undefined
+		: `${language.toLowerCase()}${today.slice(3)}`;
+}
+const primary = (code: string) => code.toLowerCase().split(/[-_]/)[0];
+
 export function audit(snapshot: Snapshot): Report {
 	const { pages: found, sitemap, written = {}, languages = {}, robots, partial, origin } = snapshot;
 	const skipped = new Set(snapshot.skipped);
@@ -154,7 +177,14 @@ export function audit(snapshot: Snapshot): Report {
 		if (title && self) titles.set(title, [...(titles.get(title) ?? []), path]);
 		const versions = Object.values({ ...languages[path], ...head.languages }).map(toPath);
 		translations.set(path, new Set(versions));
+		const own = Object.entries({ ...languages[path], ...head.languages }).filter(
+			([lang, href]) => lang !== "x-default" && toPath(href) === path,
+		);
+		if (head.lang && own.length && !own.some(([lang]) => primary(lang) === primary(head.lang as string)))
+			add("wrong-html-lang", path, { lang: head.lang, hreflang: own[0]?.[0] });
 		for (const [lang, href] of Object.entries({ ...languages[path], ...head.languages })) {
+			const use = wrongLanguage(lang);
+			if (use !== undefined) add("invalid-language", path, { language: lang, ...(use && { use }) });
 			if (!URL.canParse(href, "https://site.invalid"))
 				add("not-reciprocal", path, { language: lang, translation: href });
 			const other = byPath.get(toPath(href));

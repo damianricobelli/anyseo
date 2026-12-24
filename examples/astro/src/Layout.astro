@@ -3,7 +3,7 @@ const { head } = Astro.props as { head: string };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 <!doctype html>
-<html lang="en">
+<html lang={Astro.params.locale ?? "en"}>
 	<head>
 		<meta charset="utf-8" />
 		<Fragment set:html={head} />

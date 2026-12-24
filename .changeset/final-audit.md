@@ -10,6 +10,14 @@ Fixes from a full audit of the library and the command, before the launch.
 - A page without parameters whose `meta` reads data needs `.list()` to be in the sitemap.
 - `jobPosting` takes `address: { country, … }`, or `remote` for a job done from anywhere.
 
+**New**
+
+- `organization` and `webSite`: the logo and the name that Google shows for your site.
+- `preview`, for the site or a page: `max-image-preview:large`, the length of the text, or none.
+- The sitemap lists the images of each page.
+- `<html lang>` with the language of each page in Nuxt, Vue, Angular and prerendered HTML.
+- Two new checks: a hreflang that is not a language, such as `en-UK` (SEO019), and an `<html lang>` that is not the language of the page (SEO020).
+
 **Library**
 
 - Routes with several parameters in one segment (`/[a]-[b]`), prefixes (`/post-[id]`), matchers (`/[id=int]`) and patterns (`/:id(\d+)`).
@@ -17,7 +25,7 @@ Fixes from a full audit of the library and the command, before the launch.
 - With a route per language, each page speaks the language of its own path.
 - A wrong `lastmod`, a `.` or `..` parameter and a language left out are now clear errors: SEO108, SEO101 and SEO107.
 - Prerendered HTML: only the tags of the `head` are replaced, and a second run changes nothing.
-- Angular: a page takes its tags away when it closes. Next: `JsonLd` decodes the parameters. Vue: a page on its way out does not fail.
+- Angular: a page takes its tags away when it closes. Next: `JsonLd` decodes the parameters, and `other.robots` reaches the page. Vue: a page on its way out does not fail.
 
 **Command**
 

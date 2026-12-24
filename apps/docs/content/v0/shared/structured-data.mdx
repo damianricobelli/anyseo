@@ -42,10 +42,29 @@ Paste your JSON-LD, or edit this one.
 | `localBusiness` | `name`, `address` |
 | `video` | `name`, thumbnail and upload date |
 | `softwareApplication` | `name`, `offers`, and a rating or a review |
+| `organization` | `name`, `url`, `logo` |
+| `webSite` | `name`, `url` |
 
 `address` takes `{ street, city, region, postalCode, country }`, and only the country is required. For a job done from anywhere, `remote: "Spain"` says where people can work from.
 
-They follow Google's documentation as of December 2026. Anything else goes through `raw({ "@type": "Organization", … })`.
+They follow Google's documentation as of December 2026. Anything else goes through `raw({ "@type": "Course", … })`.
+
+## Your name and your logo
+
+Google takes both from the home page:
+
+```ts
+export const home = site.page("/", {
+	meta: {
+		title: "Acme",
+		description: "Chairs that last.",
+		schema: [
+			webSite({ name: "Acme", url: "https://acme.com" }),
+			organization({ name: "Acme", url: "https://acme.com", logo: "https://acme.com/logo.png" }),
+		],
+	},
+});
+```
 
 ## Safe by default
 

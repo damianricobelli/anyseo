@@ -59,10 +59,21 @@ export interface Image {
 	height?: number;
 }
 
+/** What search may show of a page. Without it, each search engine decides. */
+export interface Preview {
+	/** `large` lets Google use the whole image, which Discover asks for. */
+	image?: "large" | "standard" | "none" | undefined;
+	/** The longest text, in characters. `false` shows none. */
+	snippet?: number | false | undefined;
+	/** The longest piece of a video, in seconds. */
+	video?: number | undefined;
+}
 interface Shared {
 	title: string | { absolute: string };
 	image?: Image | undefined;
 	type?: "website" | "article" | "profile" | "book" | undefined;
+	/** What search may show of the page. Each part replaces the site's own. */
+	preview?: Preview | undefined;
 	/** JSON-LD. Use the builders of `@anyseo/core/schema`, typed after what Google requires. */
 	schema?: readonly SchemaNode[] | undefined;
 	/** Any other `<meta>`, by name. `article:author` and the like go in `property`. */
@@ -158,6 +169,10 @@ export interface Resolved {
 	canonical?: Url;
 	indexable: boolean;
 	image?: Image & { url: Url };
+	/** The page's own images: the one it shares and those of its structured data. The site's default is not one. */
+	images: Url[];
+	/** The language of the page, for `<html lang>`. Absent when the site declares none. */
+	locale?: string;
 	/** hreflang → URL, with `x-default`. Empty unless the page is localized. */
 	languages: Record<string, string>;
 	/** Everything above as tags, ready for any head manager. */
@@ -226,6 +241,8 @@ export interface Defaults {
 	title?: (page: string) => string;
 	image?: Image;
 	type?: Shared["type"];
+	/** What search may show of every page, like `{ image: "large" }`. */
+	preview?: Preview;
 }
 export interface SiteConfig<L extends string = never> extends Defaults {
 	/** Always from configuration, never from the Host header. If the site lives in a folder, include it: `https://acme.com/shop`. */

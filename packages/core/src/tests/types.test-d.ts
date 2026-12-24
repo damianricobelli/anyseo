@@ -116,6 +116,10 @@ translated.page("/:locale/:slug", { meta: { title: "T", description: "d" }, alte
 translated.page("/x", { meta: (data) => ({ title: data.title, description: "d" }) });
 plain.page("/x/:slug()", { meta: { title: "X", description: "d" } }).url({ slug: "a" });
 
+plain.page("/p", { meta: { title: "P", description: "d", preview: { image: "large", snippet: false } } });
+// @ts-expect-error not a size that search knows
+plain.page("/p", { meta: { title: "P", description: "d", preview: { image: "huge" } } });
+
 // Parameters inside a segment, patterns and catch-alls.
 const meta = { title: "X", description: "d" };
 plain.page("/post-[id]", { meta }).url({ id: "1" });

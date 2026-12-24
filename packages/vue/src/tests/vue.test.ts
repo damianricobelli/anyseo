@@ -48,3 +48,10 @@ test("a page on its way out keeps its head when the route already has other para
 	route.params = {};
 	expect(read()).toBe(head);
 });
+
+test("the language of the page is the one of the document", () => {
+	const world = bind<any>(() => {})({ url: "https://acme.com", name: "A", locales: ["en", "es"], defaultLocale: "en" });
+	const guide = world.page("/:locale/guide", { meta: { title: "A", description: "d" } }) as any;
+	expect(toUnhead(guide.resolve({ params: { locale: "es" } })).htmlAttrs).toMatchObject({ lang: "es" });
+	expect(toUnhead(post.resolve({ params: { slug: "a" }, data: { title: "A" } }))).not.toHaveProperty("htmlAttrs");
+});

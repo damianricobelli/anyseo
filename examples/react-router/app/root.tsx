@@ -1,12 +1,13 @@
 import { onEdit } from "@examples/data";
 import { useEffect } from "react";
-import { Link, Meta, Outlet, Scripts, useRevalidator } from "react-router";
+import { Link, Meta, Outlet, Scripts, useParams, useRevalidator } from "react-router";
 
 export default function Root() {
+	const { locale = "en" } = useParams();
 	const { revalidate } = useRevalidator();
 	useEffect(() => onEdit(revalidate), [revalidate]);
 	return (
-		<html lang="en">
+		<html lang={locale}>
 			<head>
 				<meta charSet="utf-8" />
 				<Meta />

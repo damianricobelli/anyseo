@@ -1,4 +1,4 @@
-import { chair } from "../../seo";
+import { chair } from "../../../seo";
 
 export const generateMetadata = chair.metadata();
 

@@ -11,8 +11,16 @@ export function toUnhead(head: Resolved) {
 		else if (tag.tag === "link") link.push(tag.attrs);
 		else if (tag.tag === "jsonld") script.push({ type: "application/ld+json", innerHTML: JSON.stringify(tag.json) });
 	}
-	// The site already applied its template: another one, like Nuxt SEO's, would repeat the name.
-	return { title: head.title, titleTemplate: null, meta, link, script };
+	return {
+		title: head.title,
+		// The site already applied its template: another one, like Nuxt SEO's, would repeat the name.
+		titleTemplate: null,
+		meta,
+		link,
+		script,
+		// Unhead merges attributes and the last one wins, so `low` is what beats Nuxt SEO's fixed language.
+		...(head.locale && { htmlAttrs: { lang: head.locale, tagPriority: "low" as const } }),
+	};
 }
 
 /** For binding authors: the same site over another `useHead`. */

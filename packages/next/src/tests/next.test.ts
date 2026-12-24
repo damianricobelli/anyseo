@@ -24,7 +24,7 @@ test("metadata from the loaded data", async () => {
 		openGraph: { title: "Post a", url: "https://acme.com/blog/a", siteName: "Acme" },
 	});
 	expect(await post.metadata(() => ({ title: "x", draft: true }))(props)).toMatchObject({
-		robots: { index: false },
+		robots: "noindex",
 		alternates: undefined,
 	});
 });

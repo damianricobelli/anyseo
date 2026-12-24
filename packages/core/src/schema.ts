@@ -2,6 +2,8 @@
 // Schema.org allows. Sources: developers.google.com/search/docs/appearance/structured-data,
 // read on 2026-12-24.
 
+import type { Url } from "./types";
+
 export type SchemaNode = { readonly "@type": string | readonly string[] } & Readonly<Record<string, unknown>>;
 
 /** What `anyseo check` requires of each type. A nested list means "at least one of". */
@@ -20,6 +22,7 @@ export const REQUIRED: Readonly<Record<string, readonly (string | readonly strin
 	VideoObject: ["name", "thumbnailUrl", "uploadDate"],
 	SoftwareApplication: ["name", "offers", ["aggregateRating", "review"]],
 	BreadcrumbList: ["itemListElement"],
+	WebSite: ["name", "url"],
 };
 
 type AtLeastOne<T> = { [K in keyof T]-?: Required<Pick<T, K>> & Partial<Omit<T, K>> }[keyof T];
@@ -232,6 +235,33 @@ export const softwareApplication = ({
 		},
 		more,
 	);
+
+/** Who is behind the site. Google takes the logo from here. Put it in the home page. */
+export const organization = ({
+	more,
+	...value
+}: {
+	name: string;
+	url: Url;
+	/** At least 112×112 pixels. */
+	logo: Url;
+	description?: string;
+	/** Your profiles in other places, such as LinkedIn or GitHub. */
+	sameAs?: readonly Url[];
+	email?: string;
+	telephone?: string;
+	address?: Address;
+} & More) => node("Organization", { ...value, address: value.address && postal(value.address) }, more);
+
+/** The name that Google shows above your results. It reads it only from the home page. */
+export const webSite = ({
+	more,
+	...value
+}: {
+	name: string;
+	url: Url /** In case Google does not use the first one. */;
+	alternateName?: string | readonly string[];
+} & More) => node("WebSite", value, more);
 
 /**
  * Any other type. Pair it with `schema-dts` for its types: `raw<WithContext<Course>>({...})`.

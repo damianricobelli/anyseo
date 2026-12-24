@@ -58,6 +58,7 @@ const MARK = "data-anyseo";
 /** Replaces the head the previous page wrote. The mark also finds what the server rendered. */
 export function write(document: Document, title: Title, meta: Meta, head: Resolved) {
 	title.setTitle(head.title);
+	if (head.locale) document.documentElement.lang = head.locale;
 	const { head: root } = document;
 	for (const old of Array.from(root.querySelectorAll(`[${MARK}]`))) old.remove();
 	const written: Element[] = [];

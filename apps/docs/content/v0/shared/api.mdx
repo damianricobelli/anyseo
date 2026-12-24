@@ -19,6 +19,7 @@ description: "Everything {{package}} exports: defineSite, site.page, site.app, t
 | `trailingSlash` | The same as in your framework |
 | `indexable` | `false` in previews |
 | `twitter` | The site's account, like `@acme` |
+| `preview` | What search may show: `{ image, snippet, video }`. See [Defaults](/docs/defaults/) |
 
 ## site.page(route, definition)
 
@@ -29,7 +30,7 @@ description: "Everything {{package}} exports: defineSite, site.page, site.app, t
 | `alternates` | The same page in other languages |
 | `lastmod` | For the sitemap |
 
-`meta` takes `title`, `description`, `index`, `canonical`, `image`, `type`, `schema` and `other`.
+`meta` takes `title`, `description`, `index`, `canonical`, `image`, `type`, `preview`, `schema` and `other`.
 
 ## A page
 
@@ -61,7 +62,7 @@ description: "Everything {{package}} exports: defineSite, site.page, site.app, t
 
 ## site.extend(defaults)
 
-The same site with another `title`, `image` or `type`.
+The same site with another `title`, `image`, `type` or `preview`.
 
 ## site.app(pages, options)
 

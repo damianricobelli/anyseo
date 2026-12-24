@@ -45,6 +45,7 @@ export const app = site.app(
 - Do not write a canonical: every page has one. Set `canonical` only when another URL is the main version.
 - List every page, drafts included, with its `data`. What is `index: false` stays out of the sitemap by itself.
 - `.list(false)` leaves a page with parameters out on purpose. `indexed: true` replaces `data` when loading it is too expensive.
+- `preview: { image: "large" }` in `defineSite` or in `meta` says what search may show. Do not write a robots tag by hand.
 - Query parameters that make a different page go in `search: ["page"]`. The rest never reach the canonical.
 
 ## Languages
@@ -65,9 +66,11 @@ alternates: ({ post }: { post: Post }) => ({ en: { slug: post.slug }, es: post.s
 
 Write every language there. `false` means that the translation does not exist.
 
+`<html lang>` must be the language of the page. Nuxt, Vue and Angular get it from anyseo. In the others, write it in the root layout from the route's parameter.
+
 ## Structured data
 
-`schema: [product({ … })]`. The builders ask for what Google requires: `product` (one of `offers`, `review`, `aggregateRating`), `article`, `breadcrumbs`, `event`, `recipe`, `jobPosting`, `localBusiness`, `video`, `softwareApplication`. For anything else, `raw({ "@type": "…" })`.
+`schema: [product({ … })]`. The builders ask for what Google requires: `product` (one of `offers`, `review`, `aggregateRating`), `article`, `breadcrumbs`, `event`, `recipe`, `jobPosting`, `localBusiness`, `video`, `softwareApplication`, and for the home page `organization` and `webSite`. For anything else, `raw({ "@type": "…" })`.
 
 ```ts
 schema: [product({ name: "Chair", offers: { price: 290, currency: "USD", availability: "InStock" } })];

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export default function Layout({ children }: { children: ReactNode }) {
+/** Both root layouts use it, each with its language. */
+export function Shell({ lang, children }: { lang: string; children: ReactNode }) {
 	return (
-		<html lang="en">
+		<html lang={lang}>
 			<body>
 				<nav>
 					<Link href="/">Home</Link> <Link href="/about">About</Link> <Link href="/chair">Chair</Link>{" "}

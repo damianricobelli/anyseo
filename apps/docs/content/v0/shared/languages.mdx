@@ -48,6 +48,68 @@ export const blogPost = site.page("{{/[locale]/blog/[slug]}}", {
 
 `false` means that the translation does not exist, so nobody links to it. Write every language: one left out does not compile.
 
+## The language of the document
+
+<Only is="nuxt vue angular">
+
+anyseo also writes `<html lang>`, with the language of each page.
+</Only>
+<Only is="next">
+
+Next writes `<html>` in your layout, so give it the language there:
+
+```tsx title="app/[locale]/layout.tsx"
+export default async function Layout({ children, params }: LayoutProps<"/[locale]">) {
+	return (
+		<html lang={(await params).locale}>
+			<body>{children}</body>
+		</html>
+	);
+}
+```
+</Only>
+<Only is="tanstack">
+
+The root route writes `<html>`, so give it the language there:
+
+```tsx title="src/routes/__root.tsx"
+const { locale = "en" } = useParams({ strict: false });
+
+return <html lang={locale}>…</html>;
+```
+</Only>
+<Only is="react-router">
+
+The root writes `<html>`, so give it the language there:
+
+```tsx title="app/root.tsx"
+const { locale = "en" } = useParams();
+
+return <html lang={locale}>…</html>;
+```
+</Only>
+<Only is="svelte">
+
+Write `<html lang="%lang%">` in `app.html` and fill it in the server hook:
+
+```ts title="src/hooks.server.ts"
+import type { Handle } from "@sveltejs/kit/hooks";
+
+export const handle: Handle = ({ event, resolve }) =>
+	resolve(event, { transformPageChunk: ({ html }) => html.replace("%lang%", event.params.locale ?? "en") });
+```
+</Only>
+<Only is="astro">
+
+Give it the language in your layout:
+
+```astro title="src/Layout.astro"
+<html lang={Astro.params.locale ?? "en"}>
+```
+</Only>
+
+Screen readers, browsers and Bing read it. A page whose `<html lang>` says another language is [SEO020](/docs/errors/#seo020), and a code that does not exist, such as `en-UK`, is [SEO019](/docs/errors/#seo019).
+
 ## In the sitemap
 
 Leave the language out and every version is listed:

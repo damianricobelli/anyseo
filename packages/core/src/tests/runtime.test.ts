@@ -2,7 +2,18 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { createSite, defineSite, jobPosting, product, resolveOr, toHtml, toRegExp, validate } from "../index";
+import {
+	createSite,
+	defineSite,
+	jobPosting,
+	organization,
+	product,
+	resolveOr,
+	toHtml,
+	toRegExp,
+	validate,
+	webSite,
+} from "../index";
 import { emit, withHead } from "../node";
 import { build } from "../path";
 
@@ -383,4 +394,59 @@ test("a remote job says where people can work from, and any other its country", 
 	expect(validate(jobPosting({ ...job, remote: "Spain" }))).toEqual([]);
 	expect(validate(jobPosting({ ...job, address: { country: "ES", city: "Madrid" } }))).toEqual([]);
 	expect(validate({ "@type": "JobPosting", ...job })).not.toEqual([]);
+});
+
+test("what search may show: the site's own, changed by a page, in one tag", () => {
+	const large = defineSite({ url: "https://acme.com", name: "Acme", preview: { image: "large", snippet: 100 } });
+	const robots = (extra: object) =>
+		large
+			.page("/a", { meta: { ...text, ...extra } as typeof text })
+			.resolve()
+			.tags.flatMap((tag) =>
+				tag.tag === "meta" && "name" in tag.attrs && tag.attrs.name === "robots" ? [tag.attrs.content] : [],
+			);
+	expect(robots({})).toEqual(["max-image-preview:large, max-snippet:100"]);
+	expect(robots({ preview: { snippet: false, video: 0 } })).toEqual([
+		"max-image-preview:large, nosnippet, max-video-preview:0",
+	]);
+	expect(robots({ other: { robots: "noarchive" } })).toEqual(["max-image-preview:large, max-snippet:100, noarchive"]);
+	expect(robots({ index: false })).toEqual(["noindex"]);
+});
+
+test("the sitemap has the page's own images once, and not the default one", async () => {
+	const shop = defineSite({ url: "https://acme.com", name: "Acme", image: { url: "/og.png", alt: "" } });
+	const chair = shop.page("/chair", {
+		meta: {
+			...text,
+			image: { url: "/ñ.jpg", alt: "" },
+			schema: [
+				product({ name: "C", image: ["/ñ.jpg", "https://cdn.com/b?x=1&y=2"], offers: { price: 1, currency: "USD" } }),
+			],
+		},
+	});
+	const xml = await shop.app([chair, shop.page("/about", { meta: text })]).sitemap();
+	expect(xml.match(/<image:loc>[^<]*/g)).toEqual([
+		"<image:loc>https://acme.com/%C3%B1.jpg",
+		"<image:loc>https://cdn.com/b?x=1&amp;y=2",
+	]);
+});
+
+test("the language of the document is the page's", () => {
+	const page = bilingual.page("/[locale]/guide", { meta: text });
+	const template = '<!doctype html><html class="a" lang="en"><head></head></html>';
+	const html = withHead(template, page.resolve({ params: { locale: "es" } }));
+	expect(html).toContain('<html lang="es" class="a">');
+	expect(withHead(html, page.resolve({ params: { locale: "es" } }))).toBe(html);
+	// A site that declares no languages says nothing about it.
+	expect(withHead(template, site.page("/a", { meta: text }).resolve())).toContain('<html class="a" lang="en">');
+});
+
+test("the name and the logo of the site", () => {
+	const nodes = [
+		webSite({ name: "Acme", url: "https://acme.com" }),
+		organization({ name: "Acme", url: "https://acme.com", logo: "https://acme.com/l.png", address: { country: "ES" } }),
+	];
+	expect(nodes.flatMap((node) => validate(node))).toEqual([]);
+	expect(nodes[1]).toMatchObject({ "@type": "Organization", address: { "@type": "PostalAddress" } });
+	expect(validate({ "@type": "WebSite", name: "Acme" })).toHaveLength(1);
 });

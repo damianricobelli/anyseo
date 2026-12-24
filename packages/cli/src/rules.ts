@@ -118,6 +118,18 @@ export const RULES = {
 		message: "The site links to a page that does not answer.",
 		fix: "Restore the page, redirect it, or remove the links to it.",
 	},
+	"invalid-language": {
+		code: "SEO019",
+		severity: "error",
+		message: "The hreflang is not a language code, so Google ignores that translation.",
+		fix: "Use a language, and a country if you need one: en, en-GB, pt-BR. With anyseo, correct it in locales.",
+	},
+	"wrong-html-lang": {
+		code: "SEO020",
+		severity: "warning",
+		message: "The lang of <html> is not the language of the page. Screen readers, browsers and Bing trust it.",
+		fix: "Write the language of the route in <html lang>, not a fixed one.",
+	},
 } as const satisfies Record<string, Rule>;
 export type RuleName = keyof typeof RULES;
 

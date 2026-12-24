@@ -23,7 +23,7 @@
 npx @anyseo/cli check https://your-site.com
 ```
 
-It reads any site, made with anything, and finds 18 kinds of mistakes. Each one comes with its fix:
+It reads any site, made with anything, and finds 20 kinds of mistakes. Each one comes with its fix:
 
 ```text
 error SEO005 /about  The sitemap offers a page that asks not to be indexed.

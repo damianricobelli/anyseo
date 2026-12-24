@@ -29,6 +29,26 @@ const blog = site.extend({ title: (page) => `${page} · Acme Journal`, type: "ar
 export const blogPost = blog.page("{{/blog/[slug]}}", { … });
 ```
 
+## What search may show
+
+```ts
+export const site = defineSite({ …, preview: { image: "large" } });
+```
+
+`image: "large"` lets Google show the whole image, which Discover asks for. A page can change it, one part at a time:
+
+```ts
+meta: { title: "…", description: "…", preview: { snippet: 80 } },
+```
+
+| | |
+| --- | --- |
+| `image` | `"large"`, `"standard"` or `"none"` |
+| `snippet` | The longest text, in characters. `false` shows none |
+| `video` | The longest piece of a video, in seconds |
+
+Without `preview`, each search engine decides.
+
 ## Any other tag
 
 ```ts

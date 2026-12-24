@@ -1,7 +1,7 @@
 // Node only: write what a static host needs next to an already built site.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { toHtml } from "./html";
+import { escapeHtml, toHtml } from "./html";
 import type { App, Resolved } from "./types";
 
 /** A title, meta or link, whatever quotes it uses and whatever is inside them. */
@@ -32,6 +32,11 @@ export const withHead = (template: string, head: Resolved) => {
 	const before = template
 		.slice(0, end)
 		.replace(/<!--anyseo-->[\s\S]*?<!--\/anyseo-->\n?/g, "")
+		.replace(/<html\b((?:"[^"]*"|'[^']*'|[^>"'])*)>/i, (all, attrs: string) =>
+			head.locale
+				? `<html lang="${escapeHtml(head.locale)}"${attrs.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+)/i, "")}>`
+				: all,
+		)
 		.replace(TAG, (all, tag: string, attrs: string) => (owned(tag.toLowerCase(), attrs) ? "" : all));
 	return `${before}${MARK[0]}${toHtml(head)}${MARK[1]}\n${template.slice(end)}`;
 };

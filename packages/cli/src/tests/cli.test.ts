@@ -500,3 +500,27 @@ test("init: Next with its own sitemap and cacheComponents", async () => {
 	await expect(init({ root, framework: "toString" })).rejects.toThrow("Which framework");
 	await expect(init({ root: join(root, "app") })).rejects.toThrow("no package.json");
 });
+
+test("languages: codes that do not exist, and a document in another one", () => {
+	const alternate = (lang: string, path: string) =>
+		`<link rel="alternate" hreflang="${lang}" href="https://acme.com${path}">`;
+	const codes = (lang: string) =>
+		audit({ partial: false, sitemap: ["/a"], pages: [seen("/a", alternate(lang, "/a"))] }).issues.map(
+			({ code, evidence }) => [code, evidence?.use],
+		);
+	for (const good of ["en", "pt-BR", "zh-Hant", "zh-Hant-TW", "es-419", "fil", "x-default"])
+		expect(codes(good)).toEqual([]);
+	expect(codes("en-UK")).toEqual([["SEO019", "en-GB"]]);
+	expect(codes("en_US")).toEqual([["SEO019", "en-us"]]);
+	expect(codes("en-EU")).toEqual([["SEO019", "en"]]);
+	for (const bad of ["jp", "xx", "english", ""]) expect(codes(bad)).toEqual(bad ? [["SEO019", undefined]] : []);
+
+	const page = (lang: string) => ({
+		path: "/es",
+		status: 200,
+		head: readHead(html("Es", "/es", alternate("es", "/es")).replace("<html>", `<html lang="${lang}">`)),
+	});
+	const report = (lang: string) => audit({ partial: false, sitemap: ["/es"], pages: [page(lang)] });
+	expect(report("en").issues).toMatchObject([{ code: "SEO020", evidence: { lang: "en", hreflang: "es" } }]);
+	expect(report("es-AR").issues).toEqual([]);
+});

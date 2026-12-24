@@ -1,4 +1,4 @@
-import { home } from "../seo";
+import { home } from "../../seo";
 
 export const generateMetadata = home.metadata();
 

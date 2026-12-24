@@ -10,6 +10,8 @@ export interface Head {
 	structured: string[];
 	links: string[];
 	refresh?: string;
+	/** The language of `<html>`. */
+	lang?: string;
 }
 
 /** Reads the whole document: some frameworks stream their metadata into the body. */
@@ -29,6 +31,7 @@ export function readHead(html: string): Head {
 	let kind = "";
 	const parser = new Parser({
 		onopentag(name, attrs) {
+			if (name === "html" && attrs.lang) head.lang = attrs.lang.trim();
 			if (name === "svg") svg++;
 			if (name === "title" && !svg) [text, kind] = ["", "title"];
 			if (name === "script" && /^application\/ld\+json\b/i.test(attrs.type?.trim() ?? "")) [text, kind] = ["", "json"];

@@ -1,9 +1,36 @@
 import { createApp, LOCALE_KEYS } from "./app";
 import { fail } from "./dev";
 import { build, hasKey, under, withLocale } from "./path";
-import type { AnyPage, Defaults, LooseMeta, Meta, Native, Path, Resolved, Site, SiteConfig, Tag, Url } from "./types";
+import type {
+	AnyPage,
+	Defaults,
+	LooseMeta,
+	Meta,
+	Native,
+	Path,
+	Preview,
+	Resolved,
+	Site,
+	SiteConfig,
+	Tag,
+	Url,
+} from "./types";
 
 type Loose = Record<string, any>;
+
+/** One tag for everything: a second one would only repeat it. */
+function robotsOf(indexable: boolean, { image, snippet, video }: Preview, other?: string) {
+	const shown = indexable && [
+		image && `max-image-preview:${image}`,
+		snippet === false ? "nosnippet" : snippet !== undefined && `max-snippet:${snippet}`,
+		video !== undefined && `max-video-preview:${video}`,
+	];
+	return [!indexable && "noindex", ...(shown || []), other].filter(Boolean).join(", ");
+}
+
+/** The images that structured data names, wherever it does: a product can have several. */
+const imagesOf = (nodes: Meta["schema"]) =>
+	(nodes ?? []).flatMap((node) => [node.image].flat()).filter((image) => typeof image === "string");
 
 /** Drops what a caller may leave undefined, so no tag is ever written empty. */
 function tagsOf(head: Omit<Resolved, "tags">, meta: Meta, config: SiteConfig<string>, locale?: string): Tag[] {
@@ -14,7 +41,7 @@ function tagsOf(head: Omit<Resolved, "tags">, meta: Meta, config: SiteConfig<str
 		content !== "" &&
 		tags.push({ tag: "meta", attrs: { property: key, content: String(content) } });
 	name("description", head.description);
-	if (!head.indexable) name("robots", "noindex");
+	name("robots", robotsOf(head.indexable, { ...config.preview, ...meta.preview }, meta.other?.robots));
 	if (head.canonical) tags.push({ tag: "link", attrs: { rel: "canonical", href: head.canonical } });
 	for (const [hreflang, href] of Object.entries(head.languages)) {
 		tags.push({ tag: "link", attrs: { rel: "alternate", hreflang, href } });
@@ -35,7 +62,8 @@ function tagsOf(head: Omit<Resolved, "tags">, meta: Meta, config: SiteConfig<str
 	name("twitter:site", config.twitter);
 	// Open Graph and its types go in `property`. Everything else, in `name`.
 	for (const [key, content] of Object.entries(meta.other ?? {}))
-		(/^(og|fb|article|book|profile|product|video|music):/.test(key) ? property : name)(key, content);
+		if (key !== "robots")
+			(/^(og|fb|article|book|profile|product|video|music):/.test(key) ? property : name)(key, content);
 	for (const node of meta.schema ?? [])
 		tags.push({ tag: "jsonld", json: { "@context": "https://schema.org", ...node } });
 	return tags;
@@ -126,6 +154,14 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 					canonical,
 					indexable,
 					image: image && { ...image, url: absolute(image.url) },
+					images: [
+						...new Set(
+							[...(meta.image ? [meta.image.url] : []), ...imagesOf(meta.schema)].flatMap((href) =>
+								URL.canParse(absolute(href)) ? (new URL(absolute(href)).href as Url) : [],
+							),
+						),
+					],
+					...(locale && { locale }),
 					languages,
 				};
 				return { ...head, tags: tagsOf(head, meta, site, localeKey || others ? locale : undefined) };
@@ -155,6 +191,14 @@ export function resolveOr(
 	} catch (error) {
 		if (input.data != null) throw error;
 		const url = page.url(input.params);
-		return { title: name, heading: name, url, indexable: true, languages: {}, tags: [{ tag: "title", text: name }] };
+		return {
+			title: name,
+			heading: name,
+			url,
+			indexable: true,
+			images: [],
+			languages: {},
+			tags: [{ tag: "title", text: name }],
+		};
 	}
 }

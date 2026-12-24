@@ -43,7 +43,7 @@ export function toMetadata(head: Resolved): Metadata {
 			tag.tag === "meta" && "name" in tag.attrs ? [[tag.attrs.name, tag.attrs.content]] : [],
 		),
 	);
-	const { description: _description, robots: _robots, "twitter:card": card, "twitter:site": account, ...other } = named;
+	const { description: _description, robots, "twitter:card": card, "twitter:site": account, ...other } = named;
 	const image = head.image && {
 		url: head.image.url,
 		alt: head.image.alt,
@@ -53,7 +53,7 @@ export function toMetadata(head: Resolved): Metadata {
 	return {
 		title: { absolute: head.title },
 		description: head.description,
-		robots: head.indexable ? undefined : { index: false },
+		robots,
 		alternates: head.canonical ? { canonical: head.canonical, languages: head.languages } : undefined,
 		openGraph: {
 			title: head.heading,

@@ -126,9 +126,13 @@ export function createApp(
 			const links = Object.entries(entry.languages).map(
 				([lang, href]) => `<xhtml:link rel="alternate" hreflang="${escapeHtml(lang)}" href="${escapeHtml(href)}"/>`,
 			);
+			// Google reads up to 1,000 images of each page.
+			const images = (entry.head?.images ?? [])
+				.slice(0, 1000)
+				.map((href) => `<image:image><image:loc>${escapeHtml(href)}</image:loc></image:image>`);
 			const lastmod = entry.lastmod ? `<lastmod>${escapeHtml(entry.lastmod)}</lastmod>` : "";
 			// Every URL is encoded by now, so a character is a byte.
-			const line = `<url><loc>${escapeHtml(entry.loc)}</loc>${lastmod}${links.join("")}</url>`;
+			const line = `<url><loc>${escapeHtml(entry.loc)}</loc>${lastmod}${links.join("")}${images.join("")}</url>`;
 			if (parts[parts.length - 1]?.length === LIMIT || size + line.length > BYTES) {
 				parts.push([]);
 				size = 0;
@@ -140,7 +144,7 @@ export function createApp(
 	}
 	const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
 	const urlset = (urls: readonly string[]) =>
-		`${HEAD}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>`;
+		`${HEAD}<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join("\n")}\n</urlset>`;
 
 	async function find(part?: number): Promise<string | undefined> {
 		const parts = await files();

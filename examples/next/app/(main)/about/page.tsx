@@ -1,4 +1,4 @@
-import { about } from "../../seo";
+import { about } from "../../../seo";
 
 export const generateMetadata = about.metadata();
 

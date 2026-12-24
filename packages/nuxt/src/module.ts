@@ -53,7 +53,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
 				filename: "#anyseo/urls.mjs",
 				getContents: () =>
 					serve(
-						`export default defineEventHandler(async () => (await app.entries()).map((entry) => ({ loc: entry.path, lastmod: entry.lastmod, alternatives: Object.entries(entry.languages).map(([hreflang, href]) => ({ hreflang, href })) })))`,
+						`export default defineEventHandler(async () => (await app.entries()).map((entry) => ({ loc: entry.path, lastmod: entry.lastmod, alternatives: Object.entries(entry.languages).map(([hreflang, href]) => ({ hreflang, href })), images: (entry.head?.images ?? []).map((loc) => ({ loc })) })))`,
 					),
 			});
 			addServerHandler({ route, handler: "#anyseo/urls.mjs" });

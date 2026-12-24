@@ -1,4 +1,4 @@
-import { breadcrumbs, defineSite, raw } from "@anyseo/astro";
+import { breadcrumbs, defineSite, raw, webSite } from "@anyseo/astro";
 
 const URL = "https://anyseo.vercel.app";
 const REPOSITORY = "https://github.com/damianricobelli/anyseo";
@@ -9,6 +9,7 @@ export const site = defineSite({
 	title: (page) => `${page} · anyseo`,
 	image: { url: "/og.png", alt: "anyseo: your routes are typed, now your SEO is too", width: 1200, height: 630 },
 	trailingSlash: true,
+	preview: { image: "large" },
 });
 
 export const home = site.page("/", {
@@ -18,7 +19,7 @@ export const home = site.page("/", {
 			"Typed meta tags, hreflang, JSON-LD and sitemap for Next.js, Nuxt, TanStack, SvelteKit, Astro and more. A route without SEO does not compile.",
 		schema: [
 			// The name Google shows for the site.
-			raw({ "@type": "WebSite", name: "anyseo", url: `${URL}/` }),
+			webSite({ name: "anyseo", url: `${URL}/` }),
 			raw({
 				"@type": "SoftwareSourceCode",
 				name: "anyseo",

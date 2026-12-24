@@ -1,6 +1,6 @@
 import { getPost, posts } from "@examples/data";
 import { cache } from "react";
-import { blogPost } from "../../../seo";
+import { blogPost } from "../../../../seo";
 
 // One query for the metadata and the page.
 const load = cache(async (slug: string) => ({ post: getPost(slug) }));
