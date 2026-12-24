@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/nuxt",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for Nuxt. Feeds Nuxt SEO the data it does not have, or works on its own.",
 	"keywords": [
 		"seo",

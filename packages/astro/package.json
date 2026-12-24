@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/astro",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for Astro, with the route types Astro does not publish.",
 	"keywords": [
 		"seo",

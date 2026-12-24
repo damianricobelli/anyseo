@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/angular",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for Angular: title, tags, canonical and sitemap from one definition per page.",
 	"keywords": [
 		"seo",

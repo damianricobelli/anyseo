@@ -1,6 +1,6 @@
 {
 	"name": "anyseo",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Audit the SEO of any built site, set up anyseo and serve both to agents: check, diff, explain, init, emit and mcp.",
 	"keywords": [
 		"seo",

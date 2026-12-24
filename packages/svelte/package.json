@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/svelte",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for SvelteKit: one definition per page, checked against your own routes.",
 	"keywords": [
 		"seo",
