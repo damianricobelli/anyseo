@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/vite",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Vite plugin that gives each page of a single-page app its own HTML and head, plus sitemap.xml and robots.txt.",
 	"keywords": [
 		"seo",

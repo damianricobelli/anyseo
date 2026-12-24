@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/nuxt",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Typesafe SEO for Nuxt: head, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile. Works alone or with Nuxt SEO.",
 	"keywords": [
 		"seo",

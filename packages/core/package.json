@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/core",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Typesafe SEO without a framework: head, canonical, hreflang, sitemap, robots.txt and JSON-LD from one definition per page. No dependencies.",
 	"keywords": [
 		"seo",
