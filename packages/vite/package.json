@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/vite",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "For single-page apps: one HTML per route with its own head, plus sitemap and robots.txt.",
 	"keywords": [
 		"seo",

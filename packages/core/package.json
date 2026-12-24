@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/core",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "One definition per page: head, canonical, hreflang, sitemap, robots.txt and JSON-LD, typed and with no framework.",
 	"keywords": [
 		"seo",

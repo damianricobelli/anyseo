@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/vue",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for Vue Router, on top of Unhead: one definition per page.",
 	"keywords": [
 		"seo",

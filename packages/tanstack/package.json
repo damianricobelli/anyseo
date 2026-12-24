@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/tanstack",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Typed SEO for TanStack Router and Start: loader data to head and sitemap, from one definition per page.",
 	"keywords": [
 		"seo",
