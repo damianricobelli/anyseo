@@ -33,8 +33,8 @@ error SEO005 /about  The sitemap offers a page that asks not to be indexed.
 ## Define a page once
 
 ```ts
-// seo.ts
-import { defineSite } from "@anyseo/next"; // or nuxt, tanstack, react-router, svelte, astro, angular, vue
+// seo.ts. The same in every framework: only the name of the package changes.
+import { defineSite } from "@anyseo/next";
 
 export const site = defineSite({
 	url: "https://acme.com",
