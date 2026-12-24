@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/cli",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Find the SEO mistakes of any site, and what a release would lose in search, before you publish. For people, CI and coding agents.",
 	"keywords": [
 		"seo",
