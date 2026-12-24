@@ -1,0 +1,22 @@
+{
+	"name": "eval-anyseo",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "next build",
+		"typecheck": "next typegen && tsc --noEmit"
+	},
+	"dependencies": {
+		"next": "^16.5.3",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"@anyseo/next": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"typescript": "catalog:",
+		"anyseo": "workspace:*"
+	}
+}

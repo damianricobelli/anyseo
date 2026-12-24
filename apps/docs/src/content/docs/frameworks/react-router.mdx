@@ -1,0 +1,49 @@
+---
+title: "React Router"
+description: "Framework mode, with the types of react-router typegen."
+---
+
+import Command from "../../../components/Command";
+import Lab from "../../../components/Lab";
+
+## Install
+
+<Command client:idle add="@anyseo/react-router" />
+
+## In a route
+
+```tsx title="app/routes/post.tsx"
+import { blogPost } from "../seo";
+import type { Route } from "./+types/post";
+
+export const loader = async ({ params }: Route.LoaderArgs) => ({ post: await getPost(params.slug) });
+export const meta: Route.MetaFunction = blogPost.meta;
+```
+
+## Try it
+
+This is that page, built and running.
+
+<Lab client:visible only="react-router" />
+
+## Sitemap
+
+```ts title="app/routes/sitemap.ts"
+import { app } from "../seo.server";
+
+export const loader = ({ request }: { request: Request }) => app.fetch(request);
+```
+
+```ts title="app/routes.ts"
+route("sitemap.xml", "routes/sitemap.ts", { id: "sitemap" }),
+route("robots.txt", "routes/sitemap.ts", { id: "robots" }),
+```
+
+## What changes
+
+React Router has no sitemap and no opinion about SEO: all six mistakes of [our test](/audit/) were published.
+
+- A child's `meta` replaces its parent's instead of adding to it. Here each page is complete by itself, so nothing gets lost.
+- Keep `<Meta />` in `root.tsx`.
+- With React 19, React Router's docs [suggest](https://reactrouter.com/start/framework/route-module#meta) writing `<title>` and `<meta>` in the component instead. `meta` still works, and it is where the page's data arrives with its type.
+- Typecheck with `react-router typegen && tsc --noEmit`.

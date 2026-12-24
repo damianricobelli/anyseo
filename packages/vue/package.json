@@ -1,0 +1,68 @@
+{
+	"name": "@anyseo/vue",
+	"version": "0.0.0",
+	"description": "Typed SEO for Vue Router, on top of Unhead: one definition per page.",
+	"keywords": [
+		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"vue",
+		"vue-router",
+		"unhead"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/vue"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./bind": {
+			"types": "./dist/bind.d.ts",
+			"default": "./dist/bind.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"test": "vitest run --maxWorkers=2",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anyseo/core": "workspace:*"
+	},
+	"peerDependencies": {
+		"@unhead/vue": "^3.0.0",
+		"vue": "^3.5.0",
+		"vue-router": "^5.0.0"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@unhead/vue": "^3.5.5",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vitest": "catalog:",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	}
+}

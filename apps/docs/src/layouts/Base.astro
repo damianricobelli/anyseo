@@ -1,0 +1,49 @@
+---
+import { getCollection } from "astro:content";
+import "@fontsource-variable/inter/opsz.css";
+import "@fontsource-variable/jetbrains-mono/index.css";
+import "../styles/globals.css";
+import inter from "@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url";
+import Footer from "../components/Footer.astro";
+import Search from "../components/Search";
+import { menu } from "../lib/nav";
+
+interface Props {
+	/** What the page's own definition returns: this layout adds no SEO of its own. */
+	head: string;
+	markdown?: string;
+}
+const { head, markdown } = Astro.props;
+const here = (path: string) => (Astro.url.pathname.startsWith(path) ? "page" : undefined);
+const groups = menu(await getCollection("docs"));
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+		<link rel="preload" as="font" type="font/woff2" href={inter} crossorigin />
+		{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+		<Fragment set:html={head} />
+		<script is:inline>
+			document.documentElement.dataset.theme = localStorage.getItem("theme") ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+		</script>
+	</head>
+	<body>
+		<a class="skip" href="#content">Skip to content</a>
+		<header class="top">
+			<div class="wrap">
+				<a class="brand" href="/" aria-label="anyseo, home"><img src="/icon.svg" alt="" width="28" height="28" />anyseo</a>
+				<nav aria-label="Main">
+					<a href="/docs/start/" aria-current={here("/docs")}>Docs</a>
+					<a href="/audit/" aria-current={here("/audit")}>Audit</a>
+					<a class="wide" href="https://github.com/damianricobelli/anyseo">GitHub</a>
+				</nav>
+				<Search client:load groups={groups} />
+			</div>
+		</header>
+		<div id="content" tabindex="-1"><slot /></div>
+		<Footer />
+	</body>
+</html>

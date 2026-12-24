@@ -1,0 +1,303 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import { createSite, defineSite, product, resolveOr, toHtml, toRegExp, validate } from "../index";
+import { emit } from "../node";
+import { build } from "../path";
+
+const site = defineSite({ url: "https://acme.com", name: "Acme", title: (page) => `${page} · Acme` });
+type Post = { title: string; excerpt: string; draft?: boolean };
+const post = site.page("/blog/:slug", {
+	meta: ({ post }: { post: Post }) =>
+		post.draft
+			? { index: false, title: post.title }
+			: { title: post.title, description: post.excerpt, type: "article" },
+});
+const about = site.page("/about", { meta: { title: "About", description: "Who we are" } });
+const request = (path: string) => new Request(`http://localhost:3000${path}`);
+
+test("reads the route syntax of every router", () => {
+	const cases: [string, Record<string, unknown>, string][] = [
+		["/", {}, "/"],
+		["/(shop)/cart", {}, "/cart"],
+		["/blog/[slug]", { slug: "a b" }, "/blog/a%20b"],
+		["/blog/$slug", { slug: "a" }, "/blog/a"],
+		["/blog/:slug", { slug: "a" }, "/blog/a"],
+		["/docs/[...path]", { path: ["a", "b c"] }, "/docs/a/b%20c"],
+		["/docs/[...path]", { path: "a/b" }, "/docs/a/b"],
+		["/docs/:path(.*)", { path: "a/b" }, "/docs/a/b"],
+		["/docs/$", { _splat: "a/b" }, "/docs/a/b"],
+		["/docs/*", { "*": "a/b" }, "/docs/a/b"],
+		["/[[lang]]/x", {}, "/x"],
+		["/{-$locale}/x", { locale: "en" }, "/en/x"],
+		["/:locale?/x", {}, "/x"],
+		["/n/[id=int]", { id: 7 }, "/n/7"],
+	];
+	for (const [route, params, path] of cases) {
+		expect(build(route, params), route).toBe(path);
+		expect(toRegExp(route).test(path), `${route} matches ${path}`).toBe(true);
+	}
+	expect(() => build("/blog/[slug]", {})).toThrow("SEO101");
+	expect(toRegExp("/blog/[slug]").test("/blog/a/b")).toBe(false);
+});
+
+test("a page gives title, description, canonical and social tags", () => {
+	const head = about.resolve();
+	expect(head).toMatchObject({
+		title: "About · Acme",
+		heading: "About",
+		canonical: "https://acme.com/about",
+		indexable: true,
+	});
+	expect(toHtml(head)).toContain('<link rel="canonical" href="https://acme.com/about">');
+	expect(toHtml(head)).toContain('<meta property="og:title" content="About">');
+});
+
+test("html is escaped, and JSON-LD cannot close its script", () => {
+	const page = site.page("/x", {
+		meta: {
+			title: '<b>"A" & B',
+			description: "d",
+			schema: [product({ name: "</script><script>", offers: { price: 1, currency: "USD" } })],
+		},
+	});
+	const html = toHtml(page.resolve());
+	expect(html).toContain("<title>&lt;b&gt;&quot;A&quot; &amp; B · Acme</title>");
+	expect(html.match(/<\/script>/g)).toHaveLength(1);
+});
+
+test("a noindex page has no canonical and stays out of the sitemap", async () => {
+	expect(
+		post.resolve({ params: { slug: "x" }, data: { post: { title: "T", excerpt: "e", draft: true } } }),
+	).toMatchObject({ indexable: false, canonical: undefined });
+	const app = site.app([
+		about,
+		post.list(() => [
+			{ params: { slug: "one" }, data: { post: { title: "One", excerpt: "e" } }, lastmod: new Date(0) },
+			{ params: { slug: "draft" }, data: { post: { title: "Draft", excerpt: "e", draft: true } } },
+		]),
+	]);
+	expect((await app.entries()).map((entry) => entry.path)).toEqual(["/about", "/blog/one"]);
+	expect((await app.pages()).map((entry) => entry.path)).toEqual(["/about", "/blog/one", "/blog/draft"]);
+	const response = await app.fetch(request("/sitemap.xml"));
+	expect(response.headers.get("content-type")).toContain("xml");
+	expect(await response.text()).toContain(
+		"<loc>https://acme.com/blog/one</loc><lastmod>1970-01-01T00:00:00.000Z</lastmod>",
+	);
+	expect(await (await app.fetch(request("/robots.txt"))).text()).toBe(
+		"User-agent: *\nAllow: /\n\nSitemap: https://acme.com/sitemap.xml\n",
+	);
+	expect((await app.fetch(request("/other"))).status).toBe(404);
+});
+
+test("an entry says it is indexable, or brings the data that does", async () => {
+	const without = site.app([post.list(() => [{ params: { slug: "a" } } as never])]);
+	await expect(without.entries()).rejects.toThrow("SEO105");
+	const stated = site.app([post.list(() => [{ params: { slug: "a" }, indexed: true }])]);
+	expect(await stated.entries()).toHaveLength(1);
+	expect(await site.app([post.list(false)]).entries()).toEqual([]);
+	await expect(site.app([post as never]).entries()).rejects.toThrow("SEO104");
+});
+
+test("an error in meta is not hidden as missing data", async () => {
+	const broken = site.page("/b/:id", {
+		meta: (_: { a: 1 }): { title: string; description: string } => {
+			throw new Error("mine");
+		},
+	});
+	expect(() => resolveOr(broken, { params: { id: "1" }, data: { a: 1 } }, "Acme")).toThrow("mine");
+	await expect(site.app([broken.list(() => [{ params: { id: "1" }, data: { a: 1 } }])]).entries()).rejects.toThrow(
+		"mine",
+	);
+});
+
+test("a head without data is the site's name, never noindex", () => {
+	const head = resolveOr(post, { params: { slug: "a" } }, "Acme");
+	expect(head.title).toBe("Acme");
+	expect(toHtml(head)).toBe("<title>Acme</title>");
+});
+
+test("a preview is noindex, crawlable, and has an empty sitemap", async () => {
+	const preview = defineSite({ url: "https://acme.com", name: "Acme", indexable: false });
+	const page = preview.page("/about", { meta: { title: "About", description: "d" } });
+	expect(page.resolve().indexable).toBe(false);
+	const app = preview.app([page]);
+	expect(await app.entries()).toEqual([]);
+	expect(app.robots()).toBe("User-agent: *\nAllow: /\n");
+});
+
+test("only declared query parameters reach the canonical", () => {
+	const shop = site.page("/shop", {
+		search: ["page"],
+		meta: (_: void, { search }) => ({ title: `Shop ${search.page ?? 1}`, description: "d" }),
+	});
+	const input = { search: { page: "2", utm_source: "x" } as { page: string } };
+	expect(shop.resolve(input).canonical).toBe("https://acme.com/shop?page=2");
+});
+
+test("another canonical leaves the sitemap", async () => {
+	const copy = site.page("/copy", { meta: { title: "C", description: "d", canonical: "https://acme.com/about" } });
+	expect((await site.app([about, copy]).entries()).map((entry) => entry.path)).toEqual(["/about"]);
+});
+
+test("robots.txt cannot block a page of the sitemap", async () => {
+	await expect(site.app([about], { robots: { disallow: ["/ab"] } }).entries()).rejects.toThrow("SEO103");
+	expect(await site.app([about], { robots: { disallow: ["/a*"], allow: ["/about"] } }).entries()).toHaveLength(1);
+	expect(
+		site
+			.app([about], { robots: { disallow: ["/admin"], rules: [{ userAgent: ["GPTBot"], disallow: ["/"] }] } })
+			.robots(),
+	).toBe(
+		"User-agent: *\nDisallow: /admin\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: https://acme.com/sitemap.xml\n",
+	);
+});
+
+type Localized = {
+	"/[locale]/blog/[slug]": { locale: string; slug: string };
+	"/{-$locale}/about": { locale?: string };
+	"/legal": {};
+	"/en/legal": {};
+};
+const world = createSite<Localized, "es" | "en">({
+	url: "https://acme.com",
+	name: "Acme",
+	locales: ["es", "en"],
+	defaultLocale: "es",
+});
+
+test("hreflang is reciprocal, with x-default, in the head and in the sitemap", async () => {
+	type Data = { title: string; slugs: Partial<Record<"es" | "en", string>> };
+	const article = world.page("/[locale]/blog/[slug]", {
+		meta: (data: Data, { locale }) => ({ title: `${data.title} ${locale}`, description: "d" }),
+		alternates: (data: Data) => ({
+			es: data.slugs.es ? { slug: data.slugs.es } : false,
+			en: data.slugs.en ? { slug: data.slugs.en } : false,
+		}),
+	});
+	const both = { title: "T", slugs: { es: "hola", en: "hello" } };
+	const languages = {
+		es: "https://acme.com/es/blog/hola",
+		en: "https://acme.com/en/blog/hello",
+		"x-default": "https://acme.com/es/blog/hola",
+	};
+	expect(article.resolve({ params: { locale: "es", slug: "hola" }, data: both }).languages).toEqual(languages);
+	expect(article.resolve({ params: { locale: "en", slug: "hello" }, data: both }).languages).toEqual(languages);
+	const about = world.page("/{-$locale}/about", { meta: { title: "A", description: "d" } });
+	const entries = await world
+		.app(
+			[
+				about,
+				article.list(() => [
+					{ params: { slug: "hola" }, data: both },
+					{ params: { slug: "solo" }, data: { title: "S", slugs: { es: "solo" } } },
+				]),
+			],
+			{ ignore: ["/legal", "/en/legal"] },
+		)
+		.entries();
+	expect(entries.map((entry) => entry.path)).toEqual([
+		"/about",
+		"/en/about",
+		"/es/blog/hola",
+		"/en/blog/hello",
+		"/es/blog/solo",
+	]);
+	expect(entries[0]?.languages).toEqual({
+		es: "https://acme.com/about",
+		en: "https://acme.com/en/about",
+		"x-default": "https://acme.com/about",
+	});
+	for (const entry of entries) {
+		for (const [lang, href] of Object.entries(entry.languages)) {
+			if (lang === "x-default") continue;
+			expect(entries.find((other) => other.loc === href)?.languages).toEqual(entry.languages);
+		}
+	}
+	expect(entries[4]?.languages).toEqual({});
+});
+
+test("pages with a route per language point at each other by path", () => {
+	const legal = world.page("/legal", { meta: { title: "L", description: "d" }, alternates: { en: "/en/legal" } });
+	expect(legal.resolve().languages).toEqual({
+		es: "https://acme.com/legal",
+		en: "https://acme.com/en/legal",
+		"x-default": "https://acme.com/legal",
+	});
+});
+
+test("a section has its own defaults", () => {
+	const blog = site.extend({ title: (page) => `${page} · Acme Blog`, type: "article" });
+	const html = toHtml(blog.page("/blog", { meta: { title: "Blog", description: "d" } }).resolve());
+	expect(html).toContain("<title>Blog · Acme Blog</title>");
+	expect(html).toContain('property="og:type" content="article"');
+	expect(about.resolve().title).toBe("About · Acme");
+});
+
+test("a big site gets a sitemap index", async () => {
+	const app = site.app([
+		post.list(() =>
+			Array.from({ length: 50_001 }, (_, id) => ({ params: { slug: String(id) }, indexed: true as const })),
+		),
+	]);
+	expect(await app.sitemap()).toContain("<loc>https://acme.com/sitemap-2.xml</loc>");
+	expect((await (await app.fetch(request("/sitemap-2.xml"))).text()).match(/<url>/g)).toHaveLength(1);
+});
+
+test("structured data is checked against what Google requires", () => {
+	expect(validate(product({ name: "Chair", offers: { price: 90, currency: "USD" } }))).toEqual([]);
+	expect(validate({ "@type": "Product", name: "Chair" })).toEqual([
+		{ type: "Product", missing: "offers, review, aggregateRating" },
+	]);
+	expect(validate({ "@graph": [{ "@type": "Event", name: "E" }] })).toHaveLength(2);
+	expect(validate({ "@type": "Organization" })).toEqual([]);
+});
+
+test("emit writes one HTML per page and keeps the rest of the template", async () => {
+	const directory = await mkdtemp(join(tmpdir(), "anyseo-"));
+	await writeFile(
+		join(directory, "index.html"),
+		'<html><head><meta charset="utf-8"><title>App</title><meta name="description" content="old"><link rel="icon" href="/i.svg"></head><body></body></html>',
+	);
+	const app = site.app([
+		about,
+		post.list(() => [{ params: { slug: "$1" }, data: { post: { title: "$& money", excerpt: "e" } } }]),
+	]);
+	expect(await emit(app, directory, { html: true })).toEqual([
+		"sitemap.xml",
+		"robots.txt",
+		"about/index.html",
+		"blog/$1/index.html",
+	]);
+	const html = await readFile(join(directory, "about/index.html"), "utf8");
+	expect(html.match(/<title>/g)).toHaveLength(1);
+	expect(html).not.toContain("old");
+	expect(html).toContain('rel="icon"');
+	expect(await readFile(join(directory, "blog/$1/index.html"), "utf8")).toContain("<title>$&amp; money · Acme</title>");
+});
+
+test("a relative site url fails at once", () => {
+	expect(() => defineSite({ url: "acme.com" as "https://x", name: "A" })).toThrow("SEO106");
+});
+
+test("trailingSlash reaches every URL of the page and of the sitemap", async () => {
+	const slashed = defineSite({
+		url: "https://acme.com",
+		name: "Acme",
+		trailingSlash: true,
+		locales: ["en", "es"],
+		defaultLocale: "en",
+	});
+	const home = slashed.page("/", { meta: { title: "Home", description: "d" } });
+	const guide = slashed.page("/:locale/guide", {
+		meta: { title: "Guide", description: "d" },
+		alternates: { es: "/es/guia" },
+	});
+	const { canonical, languages } = guide.resolve({ params: { locale: "en" } });
+	expect(canonical).toBe("https://acme.com/en/guide/");
+	expect(languages.es).toBe("https://acme.com/es/guia/");
+	expect(guide.path({ locale: "en" })).toBe("/en/guide/");
+	const xml = await slashed.app([home, guide]).sitemap();
+	expect(xml).toContain("<loc>https://acme.com/</loc>");
+	expect(xml).toContain("<loc>https://acme.com/en/guide/</loc>");
+});

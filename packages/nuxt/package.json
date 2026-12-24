@@ -1,0 +1,69 @@
+{
+	"name": "@anyseo/nuxt",
+	"version": "0.0.0",
+	"description": "Typed SEO for Nuxt. Feeds Nuxt SEO the data it does not have, or works on its own.",
+	"keywords": [
+		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"nuxt",
+		"nuxt-module",
+		"nuxt-seo"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/nuxt"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./module": {
+			"types": "./dist/module.d.ts",
+			"default": "./dist/module.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anyseo/core": "workspace:*",
+		"@anyseo/vue": "workspace:*",
+		"@nuxt/kit": "^4.7.1",
+		"@nuxt/schema": "^4.7.1"
+	},
+	"peerDependencies": {
+		"nuxt": "^4.0.0"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@unhead/vue": "^3.5.5",
+		"nuxt": "^4.7.1",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vitest": "catalog:",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	}
+}

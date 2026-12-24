@@ -1,0 +1,24 @@
+---
+import { Code } from "astro-expressive-code/components";
+import { FRAMEWORKS } from "../lib/frameworks";
+import type { Post } from "../lib/post";
+import Lab from "./Lab";
+
+const { initial } = Astro.props as { initial?: Post };
+
+const at = (id: string) => {
+	const item = FRAMEWORKS.find((framework) => framework.id === id);
+	if (!item) throw new Error(id);
+	return { code: item.page.code, lang: item.page.lang, frame: "none" } as const;
+};
+---
+<Lab client:visible initial={initial}>
+	<Code slot="next" {...at("next")} />
+	<Code slot="nuxt" {...at("nuxt")} />
+	<Code slot="tanstack" {...at("tanstack")} />
+	<Code slot="react-router" {...at("react-router")} />
+	<Code slot="svelte" {...at("svelte")} />
+	<Code slot="astro" {...at("astro")} />
+	<Code slot="angular" {...at("angular")} />
+	<Code slot="vue" {...at("vue")} />
+</Lab>

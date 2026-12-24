@@ -1,0 +1,67 @@
+{
+	"name": "@anyseo/core",
+	"version": "0.0.0",
+	"description": "One definition per page: head, canonical, hreflang, sitemap, robots.txt and JSON-LD, typed and with no framework.",
+	"keywords": [
+		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"framework-agnostic"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/core"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./schema": {
+			"types": "./dist/schema.d.ts",
+			"default": "./dist/schema.js"
+		},
+		"./types": {
+			"types": "./dist/types.d.ts",
+			"default": "./dist/types.js"
+		},
+		"./node": {
+			"types": "./dist/node.d.ts",
+			"default": "./dist/node.js"
+		},
+		"./check": {
+			"types": "./dist/check.d.ts",
+			"default": "./dist/check.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"test": "vitest run --maxWorkers=2",
+		"typecheck": "tsc --noEmit && tsc6 --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vitest": "catalog:"
+	}
+}

@@ -1,0 +1,72 @@
+---
+import { type CollectionEntry, getCollection, getEntry, render } from "astro:content";
+import Menu from "../../components/Menu";
+import Base from "../../layouts/Base.astro";
+import { menu, ORDER } from "../../lib/nav";
+import { docs } from "../../seo";
+
+export const getStaticPaths = async () =>
+	(await getCollection("docs")).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+const { entry } = Astro.props as { entry: CollectionEntry<"docs"> };
+const { Content, headings } = await render(entry);
+const all = await getCollection("docs");
+const title = (id: string) => all.find((item) => item.id === id)?.data.title ?? id;
+const lost = all.filter((item) => !ORDER.includes(item.id));
+if (lost.length) throw new Error(`Not in the menu: ${lost.map((item) => item.id).join(", ")}`);
+const groups = menu(all);
+const at = ORDER.indexOf(entry.id);
+const [before, after] = [ORDER[at - 1], ORDER[at + 1]];
+const toc = headings.filter((heading) => heading.depth === 2);
+---
+<Base head={docs.head({ params: { slug: entry.id }, data: entry.data })} markdown={`/docs/${entry.id}.md`}>
+	<div class="wrap docs">
+		<div class="open-menu"><Menu client:idle groups={groups} current={docs.path({ slug: entry.id })} /></div>
+		<nav class="menu" aria-label="Docs">
+			{groups.map((group) => (
+				<section>
+					<h2>{group.title}</h2>
+					<ul>{group.items.map((item) => <li><a href={item.href} aria-current={item.href === docs.path({ slug: entry.id }) ? "page" : undefined}>{item.title}</a></li>)}</ul>
+				</section>
+			))}
+		</nav>
+		<main class="prose" data-pagefind-body>
+			<h1>{entry.data.title}</h1>
+			<p class="lead">{entry.data.description}</p>
+			<Content />
+			<nav class="pager" aria-label="More pages" data-pagefind-ignore>
+				{before && <a href={docs.path({ slug: before })}><small>Before</small>{title(before)}</a>}
+				{after && <a class="next" href={docs.path({ slug: after })}><small>Next</small>{title(after)}</a>}
+			</nav>
+		</main>
+		<aside class="toc">
+			{toc.length > 1 && (
+				<nav aria-label="On this page">
+					<h2>On this page</h2>
+					<ul>{toc.map((heading) => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+				</nav>
+			)}
+			<a class="link mt-6 inline-block text-sm" href={`/docs/${entry.id}.md`}>This page as Markdown</a>
+		</aside>
+	</div>
+	<script>
+		const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc li a")];
+		const mark = (current?: Element) => {
+			for (const link of links) link === current ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current");
+		};
+		if (CSS.supports("scroll-target-group: auto")) {
+			// The browser follows the scroll by itself. This only tells screen readers.
+			const sync = () => mark(document.querySelector(".toc li a:target-current") ?? undefined);
+			sync();
+			document.addEventListener("scrollend", sync);
+		} else {
+			const titles = links.flatMap((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))) ?? []);
+			const follow = () => {
+				const at = titles.findLastIndex((title) => title.getBoundingClientRect().top < 120);
+				for (const [index, link] of links.entries()) link.classList.toggle("target-current", index === at);
+				mark(links[at]);
+			};
+			follow();
+			document.addEventListener("scroll", () => requestAnimationFrame(follow), { passive: true });
+		}
+	</script>
+</Base>

@@ -1,0 +1,43 @@
+{
+	"date": "2026-12-24",
+	"model": "Claude Haiku 5.5",
+	"framework": "Next.js 16",
+	"runs": [
+		{
+			"id": "plain",
+			"label": "Next.js alone",
+			"correct": 4,
+			"of": 4,
+			"lines": [
+				263,
+				206,
+				217,
+				296
+			],
+			"steps": [
+				9,
+				8,
+				8,
+				11
+			]
+		},
+		{
+			"id": "anyseo",
+			"label": "With anyseo",
+			"correct": 4,
+			"of": 4,
+			"lines": [
+				88,
+				99,
+				122,
+				96
+			],
+			"steps": [
+				11,
+				16,
+				15,
+				13
+			]
+		}
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"name": "audit-tanstack",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"serve": "vite preview --port $PORT --host 127.0.0.1"
+	},
+	"dependencies": {
+		"@tanstack/react-router": "^1.172.1",
+		"@tanstack/react-start": "^1.170.3",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitejs/plugin-react": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

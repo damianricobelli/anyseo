@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./site.css" layer(components);
+
+/* Same width and height as the real fonts, measured in Chrome: when those arrive, no line moves. */
+@font-face {
+	font-family: "Inter Fallback";
+	src: local("Arial");
+	font-weight: 400 500;
+	size-adjust: 106%;
+	ascent-override: 91.35%;
+	descent-override: 22.71%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Inter Fallback";
+	src: local("Arial Bold");
+	font-weight: 600 700;
+	size-adjust: 100%;
+	ascent-override: 96.9%;
+	descent-override: 24.1%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "Inter Display Fallback";
+	src: local("Arial Bold");
+	font-weight: 600 700;
+	size-adjust: 93.5%;
+	ascent-override: 103.64%;
+	descent-override: 25.78%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: "JetBrains Fallback";
+	src: local("Courier New");
+	size-adjust: 99.98%;
+	ascent-override: 102.02%;
+	descent-override: 30.01%;
+	line-gap-override: 0%;
+}
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+/* One palette. The names on the right are the site's; shadcn reads the ones on the left. */
+:root {
+	--paper: oklch(99.3% 0.0015 270);
+	--surface: #fff;
+	--ink: oklch(20.5% 0.012 268);
+	--soft: oklch(50% 0.016 268);
+	--line: oklch(91.5% 0.006 270);
+	--link: oklch(51% 0.22 264);
+	--on-link: #fff;
+	--url: oklch(48% 0.11 165);
+	--url-soft: oklch(96% 0.03 165);
+	--miss: oklch(52% 0.2 20);
+	--miss-soft: oklch(96% 0.02 15);
+	--mark: oklch(92% 0.05 264);
+
+	--background: var(--paper);
+	--foreground: var(--ink);
+	--card: var(--surface);
+	--card-foreground: var(--ink);
+	--popover: var(--surface);
+	--popover-foreground: var(--ink);
+	--primary: var(--link);
+	--primary-foreground: var(--on-link);
+	--secondary: color-mix(in oklch, var(--line) 55%, var(--paper));
+	--secondary-foreground: var(--ink);
+	--muted: color-mix(in oklch, var(--line) 45%, var(--paper));
+	--muted-foreground: var(--soft);
+	--accent: var(--muted);
+	--accent-foreground: var(--ink);
+	--destructive: var(--miss);
+	--border: var(--line);
+	--input: color-mix(in oklch, var(--soft) 25%, var(--line));
+	--ring: var(--link);
+	--radius: 0.5rem;
+	color-scheme: light;
+}
+[data-theme="dark"] {
+	--paper: oklch(15.8% 0.006 270);
+	--surface: oklch(18.8% 0.007 270);
+	--ink: oklch(96% 0.003 270);
+	--soft: oklch(70.5% 0.014 268);
+	--line: oklch(27.5% 0.009 270);
+	--link: oklch(70% 0.16 264);
+	--on-link: oklch(15.8% 0.006 270);
+	--url: oklch(80% 0.14 165);
+	--url-soft: oklch(26% 0.04 170);
+	--miss: oklch(76% 0.14 18);
+	--miss-soft: oklch(25% 0.06 15);
+	--mark: oklch(32% 0.09 264);
+	color-scheme: dark;
+}
+
+@theme inline {
+	--font-sans: "Inter Variable", "Inter Fallback", system-ui, sans-serif;
+	--font-heading: "Inter Variable", "Inter Display Fallback", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", "JetBrains Fallback", ui-monospace, monospace;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-mark: var(--mark);
+	--color-url: var(--url);
+	--color-url-soft: var(--url-soft);
+	--color-miss: var(--miss);
+	--color-miss-soft: var(--miss-soft);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-4xl: calc(var(--radius) * 2.6);
+	--shadow-window: 0 2px 4px rgb(20 25 50 / 0.04), 0 32px 64px -16px rgb(20 25 50 / 0.2);
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+	--animate-flash: flash 1.1s ease-out;
+	@keyframes flash {
+		from {
+			background-color: var(--mark);
+		}
+	}
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background font-sans text-foreground;
+	}
+	button:not(:disabled),
+	[role="tab"],
+	[role="switch"] {
+		cursor: pointer;
+	}
+}
+
+/* A dot grid under one soft wash of the brand color. It is painted once and nothing loops. */
+@utility dots {
+	background-image: radial-gradient(var(--line) 1px, transparent 1px);
+	background-size: 20px 20px;
+}
+@utility glow {
+	background-image: radial-gradient(closest-side, color-mix(in oklch, var(--link) 17%, transparent), transparent);
+}
+
+@view-transition {
+	navigation: auto;
+}
+::view-transition-group(*) {
+	animation-duration: 0.16s;
+}
+/* Less movement, not less information: colors and fades stay. */
+@media (prefers-reduced-motion: reduce) {
+	@view-transition {
+		navigation: none;
+	}
+}

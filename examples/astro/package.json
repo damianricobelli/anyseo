@@ -1,0 +1,20 @@
+{
+	"name": "example-astro",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "astro build",
+		"typecheck": "astro sync && astro check",
+		"test": "anyseo check dist --strict"
+	},
+	"dependencies": {
+		"@anyseo/astro": "workspace:*",
+		"@examples/data": "workspace:*",
+		"astro": "^7.5.3"
+	},
+	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
+		"anyseo": "workspace:*",
+		"typescript": "catalog:legacy-tooling"
+	}
+}

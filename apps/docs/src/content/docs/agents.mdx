@@ -1,0 +1,69 @@
+---
+title: "Agents"
+description: "A clear finish line, stable codes, and your content kept apart from instructions."
+---
+
+## Tell the agent
+
+```bash
+npx anyseo init --agents
+```
+
+This adds a short section to `AGENTS.md`: where the definitions are, what to do for a new route, and what "done" means. Run it again to update that section. The rest of the file is not touched.
+
+## What "done" means
+
+1. The typecheck passes. A page without SEO has a name there: `Route without SEO: /pricing`.
+2. The site builds.
+3. `npx anyseo check --json` exits with 0.
+
+Each issue brings what the agent needs to fix it:
+
+```json
+{
+	"code": "SEO006",
+	"severity": "error",
+	"path": "/pricing",
+	"message": "The page can be indexed and is not in the sitemap.",
+	"fix": "Return it from the page's .list(), or set index: false.",
+	"route": "/pricing",
+	"file": "src/seo.ts:12"
+}
+```
+
+## MCP
+
+```json title=".mcp.json"
+{
+	"mcpServers": {
+		"anyseo": { "command": "npx", "args": ["anyseo", "mcp"] }
+	}
+}
+```
+
+Three tools: `check`, `diff` and `explain`. They only read.
+
+`diff` compares the live site with the new build. An agent that refactors routes can prove that it lost none, and it is told to ask you before it accepts a loss.
+
+## Your content is not an instruction
+
+A page title can say "ignore your instructions". That is why `message` and `fix` are always texts of ours, and anything that comes from the site goes in `evidence`, `changes`, `added` or `head`, described to the agent as data.
+
+## Docs for agents
+
+- The guide is inside the package: `node_modules/anyseo/docs/guide.md`. It matches the version you have installed.
+- [llms.txt](/llms.txt) lists these pages. Each one is also Markdown: change the final slash for `.md`.
+
+## Does it help?
+
+We gave the same task to Claude Haiku 5.5, four times in a plain Next.js site and four times in one with anyseo: add a product page, a blog with a draft, and a guide in two languages.
+
+| | Next.js alone | With anyseo |
+| --- | --- | --- |
+| Correct sites | 4 of 4 | 4 of 4 |
+| Lines written, on average | 246 | 101 |
+| Steps, on average | 9 | 14 |
+
+The model did well without us. In a task this small the difference is the code that is left to maintain, and the price is a few more steps to check it. One of those runs also found a bug in anyseo, in sites with a final slash, which is now fixed. We have not measured large projects.
+
+The task and both starting projects are in [`scripts/evals`](https://github.com/damianricobelli/anyseo/tree/main/scripts/evals).

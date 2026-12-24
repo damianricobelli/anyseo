@@ -1,0 +1,94 @@
+---
+title: "Command line"
+description: "Six commands. The three that read work on any site, with or without anyseo."
+---
+
+import Command from "../../components/Command";
+
+<Command client:load dev="anyseo" />
+
+## check
+
+```bash
+npx anyseo check                        # the build of this project
+npx anyseo check dist                   # a folder
+npx anyseo check https://acme.com       # a running site
+```
+
+It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`.
+
+A folder only shows what was prerendered. Pages that the server renders appear as [SEO016](/docs/errors/#seo016), so check the running site to cover them.
+
+| Exit code | |
+| --- | --- |
+| 0 | No errors |
+| 1 | There are errors, or warnings with `--strict` |
+| 2 | It could not run |
+
+## diff
+
+```bash
+npx anyseo diff https://acme.com                          # what is live, against this build
+npx anyseo diff https://acme.com http://localhost:3000    # against a running site or a preview
+npx anyseo diff old-build dist                            # two folders
+```
+
+Run it before you publish. It reads the site that is live, looks for each of its pages in the new version, and exits with 1 if search would lose one:
+
+- [SEO201](/docs/errors/#seo201): the page is gone and nothing redirects it.
+- [SEO202](/docs/errors/#seo202): it now has a `noindex`, or robots.txt blocks it.
+- [SEO203](/docs/errors/#seo203): its canonical now names another page.
+
+It warns when a page leaves the sitemap, loses structured data or a translation, or redirects to the home page. Titles and descriptions that changed are listed for you to read, and are never an error.
+
+Neither side needs anyseo, so it also covers a move from one framework to another.
+
+When a loss is on purpose, say so:
+
+```bash
+npx anyseo diff https://acme.com --allow /old-offer --allow "/2019/*"
+```
+
+A folder does not know the redirects of your host, nor what the server renders. If you have either, compare a preview URL.
+
+## explain
+
+```bash
+npx anyseo explain /blog/hello
+```
+
+Whether the page is indexable and what decides it, whether it is in the sitemap, its head, its issues, and the file and line that define it.
+
+## init
+
+```bash
+npx anyseo init --dry-run
+```
+
+Finds the framework and writes the first files. It keeps every file that already exists, so running it twice is safe. `--framework vue` skips the detection and `--agents` adds a section to `AGENTS.md`.
+
+## emit
+
+```bash
+npx anyseo emit --app src/seo.server.ts --out dist
+```
+
+Writes `sitemap.xml` and `robots.txt` into a static build. With `--html`, also one HTML per page for apps drawn in the browser.
+
+## mcp
+
+```bash
+npx anyseo mcp
+```
+
+`check`, `diff` and `explain` for agents, over stdio. See [Agents](/docs/agents/).
+
+## In CI
+
+```yaml
+- run: npm run build
+- run: npx anyseo check --strict
+- run: npx anyseo diff https://acme.com
+```
+
+Every command takes `--json` and `--root`.

@@ -1,0 +1,68 @@
+{
+	"name": "anyseo",
+	"version": "0.0.0",
+	"description": "Audit the SEO of any built site, set up anyseo and serve both to agents: check, diff, explain, init, emit and mcp.",
+	"keywords": [
+		"seo",
+		"cli",
+		"audit",
+		"sitemap",
+		"mcp",
+		"agents",
+		"typescript"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/cli"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"bin": {
+		"anyseo": "./bin/anyseo.js"
+	},
+	"files": [
+		"bin",
+		"dist",
+		"docs"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./engine": {
+			"types": "./dist/engine.d.ts",
+			"default": "./dist/engine.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"test": "vitest run --maxWorkers=2",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anyseo/core": "workspace:*",
+		"htmlparser2": "^12.0.0",
+		"jiti": "^2.6.0"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vitest": "catalog:"
+	},
+	"engines": {
+		"node": ">=22.12"
+	}
+}

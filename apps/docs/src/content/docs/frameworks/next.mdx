@@ -1,0 +1,62 @@
+---
+title: "Next.js"
+description: "App Router, with the types Next generates for your routes."
+---
+
+import Command from "../../../components/Command";
+import Lab from "../../../components/Lab";
+
+## Install
+
+<Command client:idle add="@anyseo/next" />
+
+`npx anyseo init` also writes `anyseo-env.d.ts`, which points at the types Next generates, and the routes for `sitemap.xml` and `robots.txt`.
+
+## In a page
+
+```tsx title="app/blog/[slug]/page.tsx"
+import { cache } from "react";
+import { blogPost } from "../../../seo";
+
+const load = cache(async (slug: string) => ({ post: await getPost(slug) }));
+
+export const generateMetadata = blogPost.metadata(({ slug }) => load(slug));
+
+export default async function Page({ params }: PageProps<"/blog/[slug]">) {
+	const { post } = await load((await params).slug);
+	return <h1>{post.title}</h1>;
+}
+```
+
+`cache` makes the page and its metadata share one query.
+
+## Try it
+
+This is that page, built and running.
+
+<Lab client:visible only="next" />
+
+## Structured data
+
+Next's metadata has no place for JSON-LD, so render it in the page:
+
+```tsx
+<blogPost.JsonLd params={{ slug }} data={{ post }} />
+```
+
+## Sitemap
+
+```ts title="app/sitemap.xml/route.ts"
+import { app } from "../../seo.server";
+
+export const dynamic = "force-static";
+export const GET = () => app.fetch("/sitemap.xml");
+```
+
+## What changes
+
+Next types your `Metadata` object, but no page has to have one, and `sitemap.ts` is a list that nothing compares with your pages. In [our test](/audit/) all six mistakes were published.
+
+- Typecheck with `next typegen && tsc --noEmit`, so the routes are up to date.
+- With `trailingSlash: true` in `next.config`, set it in `defineSite` too.
+- Reading `searchParams` makes a page dynamic. anyseo reads them only if the page declares `search`.

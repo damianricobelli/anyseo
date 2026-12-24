@@ -1,0 +1,77 @@
+---
+title: "Pages and data"
+description: "One definition per page, fed by the data your route already loads."
+---
+
+## A fixed page
+
+`title` and `description` are required. The canonical, the social tags and the sitemap entry come by themselves.
+
+```ts
+export const about = site.page("/about", {
+	meta: { title: "About", description: "Who makes the chairs." },
+});
+```
+
+## A page with data
+
+Make `meta` a function and declare what it reads. The page then asks for exactly that, wherever you use it.
+
+```ts
+export const blogPost = site.page("/blog/[slug]", {
+	meta: ({ post }: { post: Post }) => ({
+		title: post.title,
+		description: post.excerpt,
+		type: "article",
+		image: { url: post.cover, alt: post.coverAlt },
+	}),
+});
+```
+
+If `post.excerpt` can be missing, this does not compile: `description can be empty: add a fallback, or return index: false`.
+
+anyseo never fetches. It reads what your loader, `useAsyncData` or `load` returned, so there is no second query.
+
+## A page that must not be in search
+
+```ts
+meta: ({ post }: { post: Post }) =>
+	post.draft
+		? { index: false, title: post.title }
+		: { title: post.title, description: post.excerpt },
+```
+
+`index: false` writes `noindex`, removes the canonical and the translations, and takes the page out of the sitemap.
+
+## The context
+
+The second argument has the route's `params`, the page's `url`, its `locale` and its `search`.
+
+```ts
+export const shop = site.page("/shop", {
+	search: ["page"],
+	meta: (_: void, { search }) => ({
+		title: search.page ? `Shop, page ${search.page}` : "Shop",
+		description: "Every chair we make.",
+	}),
+});
+```
+
+Only the parameters in `search` reach the canonical. `?utm_source=…` and the rest are dropped.
+
+## Another main version
+
+Every page is its own canonical. Set it only when the main version is elsewhere:
+
+```ts
+meta: { title: "Reprint", description: "…", canonical: "https://magazine.com/original" },
+```
+
+## Links
+
+The same definition builds the address, with its parameters typed:
+
+```ts
+blogPost.path({ slug: "hello" }); // "/blog/hello"
+blogPost.url({ slug: "hello" }); // "https://acme.com/blog/hello"
+```

@@ -1,0 +1,24 @@
+{
+	"name": "example-next",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "next build",
+		"typecheck": "next typegen && tsc --noEmit",
+		"test": "anyseo check out --strict"
+	},
+	"dependencies": {
+		"@anyseo/next": "workspace:*",
+		"@examples/data": "workspace:*",
+		"next": "^16.5.3",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"anyseo": "workspace:*",
+		"typescript": "catalog:"
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"name": "example-react-router",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "react-router build",
+		"typecheck": "react-router typegen && tsc --noEmit",
+		"test": "anyseo check build/client --strict"
+	},
+	"dependencies": {
+		"@anyseo/react-router": "workspace:*",
+		"@examples/data": "workspace:*",
+		"@react-router/node": "^8.5.5",
+		"isbot": "^5.1.31",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-router": "^8.5.5"
+	},
+	"devDependencies": {
+		"@react-router/dev": "^8.5.5",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"anyseo": "workspace:*",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	}
+}

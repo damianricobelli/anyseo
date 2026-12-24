@@ -1,0 +1,16 @@
+---
+import Landing from "../../../components/Landing.astro";
+import Base from "../../../layouts/Base.astro";
+import { FIXTURES } from "../../../lib/worst";
+
+// The landing with the data that breaks it. It exists in `astro dev`, and in a build only on request.
+export const getStaticPaths = () =>
+	import.meta.env.DEV || process.env.WORST_CASE ? Object.keys(FIXTURES).map((data) => ({ params: { data } })) : [];
+const { data } = Astro.params;
+---
+<Base head={`<title>${data} data</title><meta name="robots" content="noindex">`}>
+	<Landing {...FIXTURES[data]} />
+	<nav aria-label="Data" class="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-full bg-neutral-300 p-1 text-sm text-neutral-900">
+		{Object.keys(FIXTURES).map((name) => <a href={`/dev/landing/${name}/`} class:list={["rounded-full px-3 py-1", name === data && "bg-white"]}>{name === "demo" ? "Demo data" : name === "worst" ? "Worst case" : "Empty"}</a>)}
+	</nav>
+</Base>

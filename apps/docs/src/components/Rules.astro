@@ -1,0 +1,12 @@
+---
+import { DIFF_RULES, RULES } from "anyseo/engine";
+
+const { of = "check" } = Astro.props as { of?: "check" | "diff" };
+---
+{Object.values(of === "diff" ? DIFF_RULES : RULES).map((rule) => (
+	<section class="rule" id={rule.code.toLowerCase()}>
+		<h3 class="font-semibold"><a class="link" href={`#${rule.code.toLowerCase()}`}>{rule.code}</a> <span class:list={["text-sm font-normal", rule.severity === "error" ? "text-miss" : "text-muted-foreground"]}>{rule.severity}</span></h3>
+		<p>{rule.message}</p>
+		<p><b>Fix:</b> {rule.fix}</p>
+	</section>
+))}

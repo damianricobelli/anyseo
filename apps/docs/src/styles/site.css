@@ -1,0 +1,328 @@
+html {
+	scroll-padding-top: 5rem;
+	scrollbar-gutter: stable;
+	-webkit-text-size-adjust: 100%;
+}
+body {
+	line-height: 1.6;
+}
+h1,
+h2,
+h3 {
+	font-family: "Inter Variable", "Inter Display Fallback", sans-serif;
+	line-height: 1.12;
+	text-wrap: balance;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+h1 {
+	letter-spacing: -0.035em;
+}
+p {
+	text-wrap: pretty;
+}
+code,
+kbd,
+pre {
+	font-family: "JetBrains Mono Variable", "JetBrains Fallback", ui-monospace, monospace;
+	font-variant-ligatures: none;
+}
+.wrap {
+	width: min(100% - 2rem, 77rem);
+	margin-inline: auto;
+}
+.skip {
+	position: fixed;
+	inset: 1rem auto auto 1rem;
+	z-index: 60;
+	transform: translateY(-300%);
+}
+.skip:focus {
+	transform: none;
+	background: var(--surface);
+	padding: 0.5rem 1rem;
+}
+.link,
+.prose :is(p, li, td) > a,
+.note a {
+	color: var(--link);
+	text-decoration: underline 1px;
+	text-underline-offset: 0.18em;
+}
+:is(.link, .prose :is(p, li, td) > a, .note a):hover {
+	text-decoration-thickness: 2px;
+}
+.note {
+	color: var(--soft);
+	font-size: 0.875rem;
+}
+dialog mark,
+[data-slot="command"] mark {
+	background: var(--mark);
+	color: inherit;
+}
+
+/* Header */
+.top {
+	position: sticky;
+	top: 0;
+	z-index: 40;
+	background: color-mix(in oklch, var(--paper) 85%, transparent);
+	backdrop-filter: blur(12px);
+	border-bottom: 1px solid var(--line);
+	view-transition-name: top;
+}
+.top .wrap {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	height: 3.5rem;
+}
+.brand {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-weight: 600;
+	letter-spacing: -0.015em;
+}
+.brand img {
+	width: 1.75rem;
+	height: 1.75rem;
+}
+.top nav {
+	display: flex;
+	gap: 0.25rem;
+	margin-inline: 0.75rem auto;
+}
+.top nav a {
+	color: var(--soft);
+	font-size: 0.875rem;
+	font-weight: 500;
+	padding: 0.4rem 0.65rem;
+	border-radius: 8px;
+	transition: color 0.15s ease;
+}
+.top nav a:hover,
+.top nav a[aria-current] {
+	color: var(--ink);
+}
+
+/* Home */
+.band {
+	border-top: 1px solid var(--line);
+	padding-block: clamp(4rem, 8vw, 7rem);
+}
+.band h2 {
+	font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+	letter-spacing: -0.04em;
+	line-height: 1.08;
+}
+.band header {
+	max-width: 42rem;
+	margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+.band header p {
+	color: var(--soft);
+	margin-top: 1rem;
+	font-size: 1.08rem;
+}
+
+/* Docs */
+.docs {
+	display: grid;
+	gap: 0 3rem;
+	padding-block: 1rem 5rem;
+}
+.menu h2,
+.toc h2 {
+	letter-spacing: 0;
+	font-size: 0.9rem;
+	font-weight: 600;
+	margin: 1.4rem 0 0.35rem;
+}
+.menu ul,
+.toc ul {
+	font-size: 0.93rem;
+}
+.menu li a,
+.toc li a {
+	display: block;
+	padding: 0.28rem 0.7rem;
+	color: var(--soft);
+	border-left: 2px solid var(--line);
+	transition:
+		color 0.15s ease,
+		border-color 0.15s ease;
+}
+.menu li a:hover,
+.toc li a:hover {
+	color: var(--ink);
+}
+.menu li a[aria-current] {
+	color: var(--link);
+	border-color: var(--link);
+	font-weight: 600;
+}
+.toc ul {
+	scroll-target-group: auto;
+}
+.toc li a:is(:target-current, .target-current) {
+	color: var(--link);
+	border-color: var(--link);
+}
+.docs > .menu,
+.toc {
+	display: none;
+}
+/* The bar shows up when you go to the menu. It keeps its place, so nothing moves. */
+.docs > .menu:is(:hover, :focus-within) {
+	scrollbar-color: var(--line) transparent;
+}
+/* Long code scrolls inside its box, whatever draws it. */
+.prose pre {
+	max-width: 100%;
+	overflow-x: auto;
+}
+.prose {
+	min-width: 0;
+	max-width: 46rem;
+	padding-top: 1.75rem;
+}
+.prose h1 {
+	font-size: clamp(2rem, 4.5vw, 2.9rem);
+}
+.prose .lead {
+	font-size: 1.15rem;
+	color: var(--soft);
+	margin: 0.9rem 0 2rem;
+}
+.prose > h2 {
+	font-size: 1.55rem;
+	margin: 2.75rem 0 0.75rem;
+	letter-spacing: -0.025em;
+}
+.prose > h3 {
+	font-size: 1.12rem;
+	margin: 1.75rem 0 0.4rem;
+}
+.prose > p,
+.prose > :is(ul, ol) {
+	margin-block: 1rem;
+}
+.prose > ul {
+	list-style: disc;
+	padding-left: 1.3rem;
+}
+.prose > ol {
+	list-style: decimal;
+	padding-left: 1.3rem;
+}
+.prose > :is(ul, ol) > li {
+	margin-block: 0.4rem;
+}
+.prose > astro-island,
+.prose > .expressive-code,
+.prose > .block {
+	display: block;
+	margin-block: 1.25rem;
+}
+.prose :is(p, li, td, th) > code {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 5px;
+	padding: 0.08em 0.32em;
+	font-size: 0.88em;
+	overflow-wrap: anywhere;
+}
+.prose > table,
+.versions table {
+	display: block;
+	overflow-x: auto;
+	margin-block: 1.25rem;
+	font-size: 0.94rem;
+}
+:is(.prose > table, .versions table) :is(th, td) {
+	text-align: left;
+	vertical-align: top;
+	border-bottom: 1px solid var(--line);
+	padding: 0.6rem 1rem 0.6rem 0;
+}
+.prose > table thead:not(:has(th:not(:empty))) {
+	display: none;
+}
+.pager {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-top: 4rem;
+	border-top: 1px solid var(--line);
+	padding-top: 1.25rem;
+}
+.pager a {
+	font-weight: 600;
+	color: var(--link);
+}
+.pager small {
+	display: block;
+	color: var(--soft);
+	font-weight: 400;
+}
+.pager .next {
+	margin-left: auto;
+	text-align: right;
+}
+.rule {
+	border-top: 1px solid var(--line);
+	padding-block: 1rem;
+	scroll-margin-top: 5rem;
+}
+.rule:target {
+	background: color-mix(in srgb, var(--mark) 35%, transparent);
+}
+.audit {
+	max-width: 76rem;
+	padding-bottom: 5rem;
+}
+.audit > :is(p, ul, ol) {
+	max-width: 46rem;
+}
+
+@media (min-width: 60rem) {
+	.docs {
+		grid-template-columns: 13.5rem minmax(0, 1fr);
+		padding-block: 0 5rem;
+	}
+	.docs > .menu {
+		display: block;
+		position: sticky;
+		top: 3.5rem;
+		height: calc(100dvh - 3.5rem);
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: transparent transparent;
+		padding-bottom: 2rem;
+	}
+	.docs > .open-menu {
+		display: none;
+	}
+}
+@media (min-width: 80rem) {
+	.docs {
+		grid-template-columns: 13.5rem minmax(0, 46rem) 1fr;
+	}
+	.toc {
+		display: block;
+		position: sticky;
+		top: 3.5rem;
+		align-self: start;
+		padding-top: 1rem;
+	}
+}
+@media (max-width: 34rem) {
+	.top .wide {
+		display: none;
+	}
+	.top nav {
+		margin-left: 0;
+	}
+}

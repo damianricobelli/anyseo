@@ -1,0 +1,43 @@
+---
+title: "Testing"
+description: "The head is plain data, so a test needs no browser."
+---
+
+## One page
+
+`resolve` is a pure function. It takes what the page takes and returns its head.
+
+```ts
+import { expect, test } from "vitest";
+import { blogPost } from "./seo";
+
+test("a draft stays out of search", () => {
+	const head = blogPost.resolve({
+		params: { slug: "hello" },
+		data: { post: { title: "Hello", excerpt: "", draft: true } },
+	});
+	expect(head.indexable).toBe(false);
+	expect(head.canonical).toBeUndefined();
+});
+```
+
+## Every URL
+
+```ts
+import { app } from "./seo.server";
+
+test("the sitemap has no drafts", async () => {
+	const paths = (await app.entries()).map((entry) => entry.path);
+	expect(paths).not.toContain("/blog/secret");
+});
+```
+
+## The built site
+
+Run it after your build, in CI:
+
+```bash
+npx anyseo check --strict
+```
+
+It exits with 1 on errors and, with `--strict`, on warnings too.

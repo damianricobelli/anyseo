@@ -1,0 +1,12 @@
+{
+	"name": "audit-astro",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "astro build"
+	},
+	"dependencies": {
+		"@astrojs/sitemap": "^3.7.8",
+		"astro": "^7.5.3"
+	}
+}

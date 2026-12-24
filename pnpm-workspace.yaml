@@ -1,0 +1,27 @@
+packages:
+  - "scripts/evals/fixtures/*"
+  - "scripts/audit/sites/*"
+  - apps/*
+  - packages/*
+  - examples/*
+
+catalog:
+  '@types/node': ^26.6.12
+  '@types/react': ^19.3.4
+  '@types/react-dom': ^19.3.0
+  '@vitejs/plugin-react': ^6.4.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tsup: ^9.0.0
+  typescript: ^7.1.2
+  vite: ^8.4.5
+  vitest: ^5.1.2
+
+catalogs:
+  # tsup builds declarations with the JavaScript compiler API, which TypeScript 7 does not have.
+  legacy-tooling:
+    typescript: npm:@typescript/typescript6@6.0.2
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp

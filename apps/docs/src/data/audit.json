@@ -1,0 +1,874 @@
+{
+	"date": "2026-12-24",
+	"mistakes": [
+		"no-metadata",
+		"draft-in-sitemap",
+		"forgotten-page",
+		"one-way-translation",
+		"incomplete-product",
+		"redirect-in-sitemap"
+	],
+	"results": [
+		{
+			"id": "next",
+			"name": "Next.js",
+			"tools": [
+				"next"
+			],
+			"sitemap": "app/sitemap.ts, written by hand",
+			"versions": {
+				"next": "16.5.3"
+			},
+			"errors": 7,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": true,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": true
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO006",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO009",
+					"severity": "error",
+					"path": "/old"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "nuxt",
+			"name": "Nuxt",
+			"tools": [
+				"nuxt",
+				"@nuxtjs/seo"
+			],
+			"sitemap": "Nuxt SEO, plus a source for the blog",
+			"versions": {
+				"nuxt": "4.7.1",
+				"@nuxtjs/seo": "6.2.1"
+			},
+			"errors": 4,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": false,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": false
+			},
+			"prerendered": {
+				"no-metadata": true,
+				"draft-in-sitemap": false,
+				"forgotten-page": false,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": false
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				}
+			]
+		},
+		{
+			"id": "tanstack",
+			"name": "TanStack Start",
+			"tools": [
+				"@tanstack/react-start"
+			],
+			"sitemap": "Start's own option",
+			"versions": {
+				"@tanstack/react-start": "1.170.3"
+			},
+			"errors": 5,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": false,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": false
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "react-router",
+			"name": "React Router",
+			"tools": [
+				"react-router"
+			],
+			"sitemap": "A resource route, written by hand",
+			"versions": {
+				"react-router": "8.5.5"
+			},
+			"errors": 7,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": true,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": true
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO006",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO009",
+					"severity": "error",
+					"path": "/old"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "svelte",
+			"name": "SvelteKit",
+			"tools": [
+				"@sveltejs/kit"
+			],
+			"sitemap": "An endpoint, written by hand",
+			"versions": {
+				"@sveltejs/kit": "3.7.0"
+			},
+			"errors": 7,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": true,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": true
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO006",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO009",
+					"severity": "error",
+					"path": "/old"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "astro",
+			"name": "Astro",
+			"tools": [
+				"astro",
+				"@astrojs/sitemap"
+			],
+			"sitemap": "@astrojs/sitemap",
+			"versions": {
+				"astro": "7.5.3",
+				"@astrojs/sitemap": "3.7.8"
+			},
+			"errors": 5,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": false,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": false
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "angular",
+			"name": "Angular",
+			"tools": [
+				"@angular/core"
+			],
+			"sitemap": "A static file, written by hand",
+			"versions": {
+				"@angular/core": "22.3.4"
+			},
+			"errors": 7,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": true,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": true
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO001",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO006",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO009",
+					"severity": "error",
+					"path": "/old"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			]
+		},
+		{
+			"id": "vue",
+			"name": "Vue",
+			"tools": [
+				"vue",
+				"vue-router",
+				"@unhead/vue"
+			],
+			"sitemap": "A static file, written by hand",
+			"versions": {
+				"vue": "3.5.48",
+				"vue-router": "5.7.6",
+				"@unhead/vue": "3.5.5"
+			},
+			"errors": 6,
+			"live": {
+				"no-metadata": true,
+				"draft-in-sitemap": true,
+				"forgotten-page": true,
+				"one-way-translation": true,
+				"incomplete-product": true,
+				"redirect-in-sitemap": true
+			},
+			"said": [],
+			"issues": [
+				{
+					"code": "SEO002",
+					"severity": "error",
+					"path": "/about"
+				},
+				{
+					"code": "SEO005",
+					"severity": "error",
+					"path": "/blog/secret"
+				},
+				{
+					"code": "SEO006",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO009",
+					"severity": "error",
+					"path": "/old"
+				},
+				{
+					"code": "SEO011",
+					"severity": "error",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO013",
+					"severity": "error",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO003",
+					"severity": "warning",
+					"path": "/es/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/about"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/blog/hello"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/chair"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/en/guide"
+				},
+				{
+					"code": "SEO004",
+					"severity": "warning",
+					"path": "/es/guide"
+				}
+			],
+			"rendered": "browser"
+		}
+	]
+}

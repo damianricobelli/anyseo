@@ -1,0 +1,16 @@
+{
+	"name": "audit-vue",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"serve": "vite preview --port $PORT --host 127.0.0.1"
+	},
+	"dependencies": {
+		"@unhead/vue": "^3.5.5",
+		"@vitejs/plugin-vue": "^6.1.2",
+		"vite": "catalog:",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	}
+}

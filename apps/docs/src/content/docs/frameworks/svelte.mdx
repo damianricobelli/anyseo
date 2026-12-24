@@ -1,0 +1,51 @@
+---
+title: "SvelteKit"
+description: "A component for the head, typed with your own routes."
+---
+
+import Command from "../../../components/Command";
+import Lab from "../../../components/Lab";
+
+## Install
+
+<Command client:idle add="@anyseo/svelte" />
+
+It needs SvelteKit 3. The definitions go in `src/lib/seo.ts`.
+
+## In a page
+
+```svelte title="src/routes/blog/[slug]/+page.svelte"
+<script lang="ts">
+	import { blogPost } from "#lib/seo.ts";
+
+	const { params, data } = $props();
+</script>
+
+<blogPost.Seo {params} {data} />
+<h1>{data.post.title}</h1>
+```
+
+## Try it
+
+This is that page, built and running.
+
+<Lab client:visible only="svelte" />
+
+## Sitemap
+
+```ts title="src/routes/sitemap.xml/+server.ts"
+import { app } from "#lib/server/seo.ts";
+
+export const prerender = true;
+export const GET = ({ request }) => app.fetch(request);
+```
+
+Do the same in `src/routes/robots.txt/+server.ts`.
+
+## What changes
+
+SvelteKit's docs ask you to write the tags and the sitemap by hand, and nothing checks them: all six mistakes of [our test](/audit/) were published.
+
+- `#lib` comes from `imports` in `package.json`: `"#lib/*": "./src/lib/*"`.
+- Do not write another `<title>` in a layout. Svelte keeps one, but repeats any `<meta>`.
+- With `trailingSlash = "always"`, set it in `defineSite` too.

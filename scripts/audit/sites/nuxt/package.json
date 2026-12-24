@@ -1,0 +1,18 @@
+{
+	"name": "audit-nuxt",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "nuxt build",
+		"prerender": "PRERENDER=1 nuxt generate",
+		"serve": "node .output/server/index.mjs"
+	},
+	"dependencies": {
+		"@nuxtjs/seo": "^6.2.1",
+		"@unhead/vue": "^3.5.5",
+		"nuxt": "^4.7.1",
+		"typescript": "catalog:legacy-tooling",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	}
+}

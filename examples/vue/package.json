@@ -1,0 +1,25 @@
+{
+	"name": "example-vue",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"typecheck": "vue-tsc --noEmit",
+		"test": "anyseo check dist --strict"
+	},
+	"dependencies": {
+		"@anyseo/vue": "workspace:*",
+		"@examples/data": "workspace:*",
+		"@unhead/vue": "^3.5.5",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	},
+	"devDependencies": {
+		"@anyseo/vite": "workspace:*",
+		"@vitejs/plugin-vue": "^6.1.2",
+		"anyseo": "workspace:*",
+		"typescript": "catalog:legacy-tooling",
+		"vite": "catalog:",
+		"vue-tsc": "^3.0.0"
+	}
+}

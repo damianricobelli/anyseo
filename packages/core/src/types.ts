@@ -1,0 +1,288 @@
+import type { SchemaNode } from "./schema";
+
+export type Url = `https://${string}` | `http://${string}`;
+export type Path = `/${string}`;
+
+/** Route parameters the library reads as the language when the site declares `locales`. */
+export type LocaleKey = "locale" | "lang";
+
+/** The route map before any router is registered: any path goes, and its pattern types the parameters. */
+export type AnyRoutes = { [K in Path]: unknown };
+type Unknown<R> = Path extends keyof R ? true : false;
+type Segment<S extends string> = S extends "$"
+	? { _splat: string }
+	: S extends `[[...${infer N}]]`
+		? { [K in N]?: string | readonly string[] }
+		: S extends `[...${infer N}]`
+			? { [K in N]: string | readonly string[] }
+			: S extends `[[${infer N}]]` | `:${infer N}?` | `{-$${infer N}}`
+				? { [K in N]?: string }
+				: S extends `:${infer N}(${string}`
+					? { [K in N]: string }
+					: S extends `[${infer N}]` | `:${infer N}` | `$${infer N}`
+						? { [K in N]: string }
+						: {};
+type Pattern<P extends string> = P extends `${infer S}/${infer Rest}` ? Segment<S> & Pattern<Rest> : Segment<P>;
+type Flat<T> = { [K in keyof T]: T[K] };
+export type ParamsOf<R, K extends keyof R> =
+	Unknown<R> extends true ? (K extends string ? Flat<Pattern<K>> : never) : R[K];
+
+type NoLocale<P> = { [K in keyof P as K extends LocaleKey ? never : K]: P[K] };
+/** The parameters that make a page need a list: all of them, minus the language of a localized site. */
+export type ListParams<P, L extends string> = [L] extends [never] ? P : NoLocale<P>;
+export type IsDynamic<P> = string extends keyof P ? false : [keyof P] extends [never] ? false : true;
+type Args<P> = {} extends P ? [params?: P] : [params: P];
+
+export interface Image {
+	url: Url | Path;
+	alt: string;
+	width?: number;
+	height?: number;
+}
+
+interface Shared {
+	title: string | { absolute: string };
+	image?: Image;
+	type?: "website" | "article" | "profile" | "book";
+	/** JSON-LD. Use the builders of `@anyseo/core/schema`, typed after what Google requires. */
+	schema?: readonly SchemaNode[];
+	/** Any other `<meta name>`, by name. */
+	other?: Readonly<Record<string, string>>;
+}
+export interface Indexable extends Shared {
+	index?: true;
+	description: string;
+	/** Only when another URL is the main version of this content. The default is the page's own URL. */
+	canonical?: Url;
+}
+export interface NoIndex extends Shared {
+	index: false;
+	description?: string;
+	canonical?: never;
+}
+export type Meta = Indexable | NoIndex;
+
+/** What inference starts from. `Check` then explains what is wrong in words instead of a union mismatch. */
+export interface LooseMeta extends Omit<Shared, "title"> {
+	title?: Shared["title"] | null;
+	description?: string | null;
+	index?: boolean;
+	canonical?: Url;
+}
+
+type Known = keyof LooseMeta;
+type Empty<T> = undefined extends T ? true : null extends T ? true : false;
+type Field<M, K extends string> = M extends { [P in K]: infer T }
+	? Empty<T> extends true
+		? `${K} can be empty: add a fallback, or return index: false`
+		: never
+	: `${K} is missing: add it, or return index: false`;
+type Problem<M> = M extends unknown
+	?
+			| { [K in Exclude<keyof M, Known> & string]: `Unknown property: ${K}` }[Exclude<keyof M, Known> & string]
+			| (M extends { index: false }
+					?
+							| (M extends { title: infer T }
+									? Empty<T> extends true
+										? `title can be empty: add a fallback`
+										: never
+									: `title is missing: every page needs one`)
+							| (M extends { canonical: Url } ? `canonical has no effect with index: false` : never)
+					: Field<M, "title"> | Field<M, "description">)
+	: never;
+/** Turns every problem into a property the object lacks, so the message is what the editor shows. */
+export type Check<M> = [Problem<M>] extends [never] ? unknown : { [K in Problem<M>]: never };
+
+export interface Context<P, L extends string, S extends string> {
+	params: P;
+	/** The page's own URL, which is also its default canonical. */
+	url: Url;
+	locale: [L] extends [never] ? undefined : L;
+	/** Only the query parameters declared in `search`. */
+	search: Partial<Record<S, string>>;
+}
+
+/** The same page in other languages: its parameters there, a path, or `false` when it has no translation. */
+export type Alternates<P, L extends string> = Partial<Record<L, NoLocale<P> | Path | false>>;
+
+/*
+ * The object and the function infer apart (T and M). Sharing one parameter works
+ * in TypeScript 7, but 5 and 6 then infer the function itself as the object.
+ */
+export interface PageDefinition<P, D, L extends string, S extends string, M, T> {
+	meta: ((data: D, context: Context<P, L, S>) => M & Check<M>) | (T & Check<T>);
+	/** Query parameters that create a distinct page, like `page`. Any other never reaches the canonical. */
+	search?: readonly S[];
+	alternates?: Alternates<P, L> | ((data: D, context: Context<P, L, S>) => Alternates<P, L>);
+	lastmod?: Date | string;
+}
+
+export type Tag =
+	| { tag: "title"; text: string }
+	| { tag: "meta"; attrs: { name: string; content: string } | { property: string; content: string } }
+	| { tag: "link"; attrs: { rel: "canonical" | "alternate"; href: string; hreflang?: string } }
+	| { tag: "jsonld"; json: Record<string, unknown> };
+
+export interface Resolved {
+	/** The final `<title>`, with the site's template applied. */
+	title: string;
+	/** The title without the template, as social cards show it. */
+	heading: string;
+	description?: string;
+	url: Url;
+	/** Absent when the page is not indexable. */
+	canonical?: Url;
+	indexable: boolean;
+	image?: Image & { url: Url };
+	/** hreflang → URL, with `x-default`. Empty unless the page is localized. */
+	languages: Record<string, string>;
+	/** Everything above as tags, ready for any head manager. */
+	tags: Tag[];
+}
+
+type Need<K extends string, T, On> = On extends true ? { [X in K]: T } : {};
+type Is<D> = [D] extends [void] ? false : true;
+export type Input<P, D, S extends string = string> = ({} extends P ? { params?: P } : { params: P }) &
+	Need<"data", D, Is<D>> & { search?: Partial<Record<S, string>> };
+export type InputArgs<P, D, S extends string> =
+	{} extends Input<P, D, S> ? [input?: Input<P, D, S>] : [input: Input<P, D, S>];
+
+type MaybePromise<T> = T | Promise<T>;
+/**
+ * One page of a list. A page whose `meta` reads data needs it here too, to know
+ * whether it is indexable. `indexed: true` states it without loading the data.
+ */
+export type Entry<P, D, L extends string> = {
+	/** Leave the language out to list every language at once. */
+	params: ListParams<P, L> & Partial<Pick<P, keyof P & LocaleKey>>;
+	lastmod?: Date | string;
+} & (Is<D> extends true
+	? { data: D; indexed?: undefined } | { data?: undefined; indexed: true }
+	: { data?: undefined });
+
+export interface Listed<K extends string = string> {
+	readonly route: K;
+	readonly listed: true;
+	/** @internal */
+	readonly page: AnyPage;
+	/** @internal */
+	readonly entries: false | (() => MaybePromise<readonly unknown[]>);
+}
+
+export interface Page<K extends string, P, D, L extends string, S extends string> {
+	readonly route: K;
+	/** @internal */
+	readonly definition: PageDefinition<any, any, string, string, any, any>;
+	/** Type-level only: whether the page needs `.list()`. */
+	readonly dynamic: IsDynamic<ListParams<P, L>>;
+	/** The absolute URL. The canonical comes from this same function. */
+	url(...args: Args<P>): Url;
+	/** The path, for links. */
+	path(...args: Args<P>): Path;
+	/** The head as data. Pure: use it in tests, scripts and servers. */
+	resolve(...args: InputArgs<P, D, S>): Resolved;
+	/**
+	 * Every URL of a dynamic page. Call it in a server-only file: that keeps your
+	 * database out of the browser bundle. `false` leaves the page out on purpose.
+	 */
+	list(entries: false | (() => MaybePromise<readonly Entry<P, D, L>[]>)): Listed<K>;
+}
+
+/** A page with its generics erased, for lists of different pages. */
+export interface AnyPage {
+	readonly route: string;
+	readonly definition: PageDefinition<any, any, string, string, any, any>;
+	url(params?: any): Url;
+	path(params?: any): Path;
+	resolve(input?: any): Resolved;
+}
+
+export interface Defaults {
+	/** Applied to every title, like `(page) => `${page} · Acme``. `{ absolute }` skips it. */
+	title?: (page: string) => string;
+	image?: Image;
+	type?: Shared["type"];
+}
+export interface SiteConfig<L extends string = never> extends Defaults {
+	/** Always from configuration, never from the Host header. */
+	url: Url;
+	name: string;
+	/** Set it like your framework's own option, so every URL is the one it serves. */
+	trailingSlash?: boolean;
+	/** `false` marks every page noindex and empties the sitemap. For previews. */
+	indexable?: boolean;
+	locales?: readonly L[];
+	defaultLocale?: NoInfer<L>;
+	/** The site's account on X, like `@acme`. */
+	twitter?: `@${string}`;
+}
+
+export interface RobotsRule {
+	userAgent: string | readonly string[];
+	allow?: readonly Path[];
+	disallow?: readonly Path[];
+}
+export interface AppOptions<I extends string> {
+	/** Routes without SEO on purpose. Typed: a route that no longer exists does not compile. */
+	ignore?: readonly I[];
+	robots?: { allow?: readonly Path[]; disallow?: readonly Path[]; rules?: readonly RobotsRule[] };
+}
+
+export interface SitemapEntry {
+	/** Absolute URL. */
+	loc: Url;
+	path: Path;
+	route: string;
+	lastmod?: string;
+	languages: Record<string, string>;
+	/** Absent when the entry was listed with `indexed: true`. */
+	head?: Resolved;
+}
+export interface App {
+	/** Every indexable URL, once. Feed it to any sitemap generator. */
+	entries(): Promise<SitemapEntry[]>;
+	/** Every listed page with its head, indexable or not. */
+	pages(): Promise<SitemapEntry[]>;
+	/** The XML. Past 50,000 URLs, without a number it is the index and each number is one part. */
+	sitemap(part?: number): Promise<string>;
+	robots(): string;
+	/** Answers /sitemap.xml, /sitemap-N.xml and /robots.txt. 404 for the rest. Takes the path alone where reading the request is not allowed. */
+	fetch(request: Request | Path): Promise<Response>;
+}
+
+type Listable<R> = { readonly route: keyof R & string; readonly dynamic?: boolean; readonly listed?: true };
+type Gap<R, T extends readonly Listable<R>[], I> = (Unknown<R> extends true
+	? {}
+	: {
+			[K in Exclude<keyof R & string, T[number]["route"] | I> as `Route without SEO: ${K}`]: never;
+		}) & { [X in Extract<T[number], { dynamic: true }> as `Missing .list() for: ${X["route"]}`]: never };
+
+/** Each binding says what a page gains: `type` reads the page's `params` and `data` from `this`. */
+export interface Native {
+	params: unknown;
+	data: unknown;
+	type: unknown;
+}
+type Apply<N extends Native, P, D> = (N & { params: P; data: D })["type"];
+
+export interface Site<R, L extends string, N extends Native> {
+	readonly config: SiteConfig<L>;
+	/** Define a page once. `route` is one of your router's own routes. */
+	page<
+		const K extends keyof R & string,
+		const T extends LooseMeta = LooseMeta,
+		const M extends LooseMeta = LooseMeta,
+		D = void,
+		const S extends string = never,
+	>(
+		route: K,
+		definition: PageDefinition<ParamsOf<R, K>, D, L, S, M, T>,
+	): Page<K, ParamsOf<R, K>, D, L, S> & Apply<N, ParamsOf<R, K>, D>;
+	/** The same site with other defaults, for a section. */
+	extend(defaults: Defaults): Site<R, L, N>;
+	/** Join every page. A route of your router that is not here does not compile. */
+	app<const T extends readonly Listable<R>[], const I extends keyof R & string = never>(
+		pages: T & (keyof Gap<R, T, I> extends never ? unknown : Gap<R, T, I>),
+		options?: AppOptions<I>,
+	): App;
+}

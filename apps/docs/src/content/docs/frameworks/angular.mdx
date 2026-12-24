@@ -1,0 +1,75 @@
+---
+title: "Angular"
+description: "Everything after the title: canonical, translations, JSON-LD and sitemap."
+---
+
+import Command from "../../../components/Command";
+import Lab from "../../../components/Lab";
+
+## Install
+
+<Command client:idle add="@anyseo/angular" />
+
+Angular publishes no route types, so they come from your own table. It needs `as const`:
+
+```ts title="src/app/app.routes.ts"
+export const routes = [
+	{ path: "", component: Home },
+	{ path: "blog/:slug", loadComponent: () => import("./post").then((module) => module.Post) },
+] as const satisfies Routes;
+```
+
+```ts title="src/anyseo-env.d.ts"
+import type { RoutesOf } from "@anyseo/angular";
+import type { routes } from "./app/app.routes";
+
+declare module "@anyseo/angular" {
+	interface Register {
+		routes: RoutesOf<typeof routes>;
+	}
+}
+```
+
+Pass them to the router as `provideRouter([...routes])`.
+
+## In a component
+
+```ts
+@Component({ template: "@if (post.hasValue()) { <h1>{{ post.value().title }}</h1> }" })
+export class PostPage {
+	readonly slug = input.required<string>();
+	readonly post = httpResource<Post>(() => `/api/posts/${this.slug()}`);
+
+	constructor() {
+		blogPost.useSeo(() => ({
+			params: { slug: this.slug() },
+			data: this.post.hasValue() ? { post: this.post.value() } : undefined,
+		}));
+	}
+}
+```
+
+It follows the signals it reads. On the server and in a prerender, Angular waits for the [`httpResource`](https://angular.dev/guide/http/http-resource), so the HTML goes out with the head.
+
+`slug` arrives as an input with `withComponentInputBinding()` in `provideRouter`. If a [resolver](https://angular.dev/guide/routing/data-resolvers) loads the post, it arrives the same way: `post = input.required<Post>()`, and then `data: { post: this.post() }`.
+
+## Try it
+
+This is that page, built and running.
+
+<Lab client:visible only="angular" />
+
+## Sitemap
+
+After the build:
+
+```bash
+ng build && npx anyseo emit --app src/app/seo.server.ts --out dist/browser
+```
+
+## What changes
+
+Angular gives you `Title` and `Meta`. Canonical, hreflang and JSON-LD are written by hand on the DOM, and there is no sitemap: all six mistakes of [our test](/audit/) were published.
+
+- Tables loaded with `loadChildren` are not followed. Add theirs with their own `RoutesOf`.
+- A parent route with no page of its own is still prerendered, and empty. `anyseo check` finds it.

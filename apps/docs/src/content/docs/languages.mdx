@@ -1,0 +1,61 @@
+---
+title: "Languages"
+description: "Translations that point at each other, from one page definition."
+---
+
+## Turn it on
+
+```ts
+export const site = defineSite({
+	url: "https://acme.com",
+	name: "Acme",
+	locales: ["en", "es"],
+	defaultLocale: "en",
+});
+```
+
+A route parameter called `locale` or `lang` is now the language.
+
+```ts
+export const guide = site.page("/[locale]/guide", {
+	meta: (_: void, { locale }) =>
+		locale === "es"
+			? { title: "Guía", description: "Cómo cuidar tu silla." }
+			: { title: "Guide", description: "How to look after your chair." },
+});
+```
+
+Each version lists every other one, itself and `x-default`. Google ignores a translation that is not confirmed from the other side, and here both sides come from the same place.
+
+## Addresses that change
+
+```ts
+export const blogPost = site.page("/[locale]/blog/[slug]", {
+	meta: ({ post }: { post: Post }) => ({ title: post.title, description: post.excerpt }),
+	alternates: ({ post }: { post: Post }) => ({
+		en: { slug: post.slugs.en },
+		es: post.slugs.es ? { slug: post.slugs.es } : false,
+	}),
+});
+```
+
+`false` means that the translation does not exist, so nobody links to it.
+
+## In the sitemap
+
+Leave the language out and every version is listed:
+
+```ts
+blogPost.list(async () => (await getPosts()).map((post) => ({ params: { slug: post.slugs.en }, data: { post } })));
+```
+
+## A route per language
+
+When each language has its own route, use paths:
+
+```ts
+export const about = site.page("/about", { meta: { … }, alternates: { es: "/es/nosotros" } });
+export const nosotros = site.page("/es/nosotros", { meta: { … }, alternates: { en: "/about", es: "/es/nosotros" } });
+```
+
+`anyseo check` confirms that both sides agree.

@@ -1,0 +1,61 @@
+{
+	"name": "@anyseo/vite",
+	"version": "0.0.0",
+	"description": "For single-page apps: one HTML per route with its own head, plus sitemap and robots.txt.",
+	"keywords": [
+		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"vite",
+		"vite-plugin",
+		"spa",
+		"prerender"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/vite"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"test": "vitest run --maxWorkers=2",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anyseo/core": "workspace:*"
+	},
+	"peerDependencies": {
+		"vite": "^8.0.0"
+	},
+	"devDependencies": {
+		"@types/node": "catalog:",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vite": "catalog:",
+		"vitest": "catalog:"
+	}
+}

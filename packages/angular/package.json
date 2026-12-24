@@ -1,0 +1,62 @@
+{
+	"name": "@anyseo/angular",
+	"version": "0.0.0",
+	"description": "Typed SEO for Angular: title, tags, canonical and sitemap from one definition per page.",
+	"keywords": [
+		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"angular"
+	],
+	"author": "damianricobelli",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/damianricobelli/anyseo.git",
+		"directory": "packages/angular"
+	},
+	"homepage": "https://anyseo.dev",
+	"publishConfig": {
+		"access": "public"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"lint": "biome lint src",
+		"clean": "rm -rf .turbo node_modules dist",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@anyseo/core": "workspace:*"
+	},
+	"peerDependencies": {
+		"@angular/core": "^22.0.0",
+		"@angular/platform-browser": "^22.0.0"
+	},
+	"devDependencies": {
+		"@angular/common": "^22.3.4",
+		"@angular/core": "^22.3.4",
+		"@angular/platform-browser": "^22.3.4",
+		"@angular/router": "^22.3.4",
+		"@types/node": "catalog:",
+		"rxjs": "^7.8.2",
+		"tsup": "catalog:",
+		"typescript": "catalog:legacy-tooling",
+		"vitest": "catalog:"
+	}
+}

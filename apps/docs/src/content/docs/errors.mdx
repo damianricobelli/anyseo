@@ -1,0 +1,42 @@
+---
+title: "Errors"
+description: "Every code, what it means and how to fix it."
+---
+
+import Rules from "../../components/Rules.astro";
+
+## From anyseo check
+
+<Rules />
+
+## From anyseo diff
+
+<Rules of="diff" />
+
+## From the library
+
+These stop the build or appear in the console during development.
+
+### SEO101
+
+A URL was built without one of its parameters. Pass every parameter of the route.
+
+### SEO102
+
+The page reads data and its route returned none. Add a `loader` to the route.
+
+### SEO103
+
+A page is in the sitemap and `robots.disallow` blocks it. Allow it, or set `index: false`.
+
+### SEO104
+
+A route with parameters has no `.list()`. Add it, or use `.list(false)`.
+
+### SEO105
+
+An entry of `.list()` has no `data`, so nothing says whether the page is indexable. Add `data`, or `indexed: true`.
+
+### SEO106
+
+The `url` of `defineSite` is not absolute. Include `https://`.

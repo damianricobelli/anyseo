@@ -1,0 +1,16 @@
+{
+	"name": "audit-svelte",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"serve": "vite preview --port $PORT --host 127.0.0.1"
+	},
+	"dependencies": {
+		"@sveltejs/adapter-static": "^4.0.0",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"svelte": "^5.63.0",
+		"vite": "catalog:"
+	}
+}

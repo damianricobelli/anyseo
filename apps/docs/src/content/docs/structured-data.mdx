@@ -1,0 +1,51 @@
+---
+title: "Structured data"
+description: "Builders that ask for what Google requires, not for what schema.org allows."
+---
+
+import Validator from "../../components/Validator";
+
+## Use a builder
+
+```ts
+import { product } from "@anyseo/next";
+
+meta: {
+	title: "The Oak chair",
+	description: "Solid oak.",
+	schema: [product({
+		name: "The Oak chair",
+		offers: { price: 290, currency: "USD", availability: "InStock" },
+	})],
+},
+```
+
+A product with only a name is valid for schema.org and useless for Google, which needs an offer, a review or a rating. Here it does not compile.
+
+## Try the rules
+
+Paste your JSON-LD, or edit this one.
+
+<Validator client:visible />
+
+## Which ones there are
+
+| Builder | It asks for |
+| --- | --- |
+| `product` | `name`, and one of `offers`, `review`, `aggregateRating` |
+| `article` | Nothing: Google requires no field, only recommends |
+| `breadcrumbs` | A list of `{ name, url }` |
+| `event` | `name`, start date and location |
+| `recipe` | `name`, `image` |
+| `jobPosting` | `title`, `description`, date, organization and location |
+| `localBusiness` | `name`, `address` |
+| `video` | `name`, thumbnail and upload date |
+| `softwareApplication` | `name`, `offers`, and a rating or a review |
+
+They follow Google's documentation as of December 2026. Anything else goes through `raw({ "@type": "Organization", … })`.
+
+## Safe by default
+
+The JSON is escaped, so a product called `</script>` cannot close the tag. `anyseo check` applies the same rules to every page, including the JSON-LD you wrote by hand.
+
+Correct data makes a rich result possible. Google decides whether to show it.

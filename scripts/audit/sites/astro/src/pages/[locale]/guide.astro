@@ -1,0 +1,15 @@
+---
+export const getStaticPaths = () => [{ params: { locale: "en" } }, { params: { locale: "es" } }];
+const en = Astro.params.locale === "en";
+---
+<html lang="en">
+	<head>
+		<title>{en ? "Guide" : "Guía"}</title>
+		<meta name="description" content={en ? "Look after your chair." : "Cuida tu silla."} />
+		{en && <link rel="alternate" hreflang="es" href="https://acme.com/es/guide" />}
+	</head>
+	<body>
+		<nav><a href="/about">About</a> <a href="/chair">Chair</a> <a href="/en/guide">Guide</a> <a href="/es/guide">Guía</a> <a href="/blog/hello">Hello</a> <a href="/blog/secret">Draft</a></nav>
+		<h1>Guide</h1>
+	</body>
+</html>

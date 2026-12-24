@@ -1,0 +1,37 @@
+---
+title: "Defaults and sections"
+description: "What every page shares, and how a section changes it."
+---
+
+## For the whole site
+
+```ts
+export const site = defineSite({
+	url: "https://acme.com",
+	name: "Acme",
+	title: (page) => `${page} · Acme`,
+	image: { url: "/og.png", alt: "Acme chairs" },
+	twitter: "@acme",
+	trailingSlash: true,
+});
+```
+
+- `title` wraps the page's title in the browser and in search. Social cards show it without the wrap, because they already name the site. Skip it with `title: { absolute: "Acme" }`.
+- `image` is the one for pages that have none.
+- `trailingSlash` must match your framework's option. If it does not, `anyseo check` says so with [SEO017](/docs/errors/#seo017).
+
+## For a section
+
+```ts
+const blog = site.extend({ title: (page) => `${page} · Acme Journal`, type: "article" });
+
+export const blogPost = blog.page("/blog/[slug]", { … });
+```
+
+## Any other tag
+
+```ts
+meta: { title: "…", description: "…", other: { "article:author": "Ana" } },
+```
+
+`other` writes `<meta name>`. Verification codes and the like that never change belong in your layout.

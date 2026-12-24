@@ -1,0 +1,293 @@
+---
+import { CheckIcon, XIcon } from "lucide-react";
+import defaultAudit from "../data/audit.json";
+import defaultEvals from "../data/evals.json";
+import { POST, type Post } from "../lib/post";
+import { DRAFT, type Draft } from "../lib/preview";
+import { cn } from "../lib/utils";
+import Bench from "./Bench";
+import Breaker from "./Breaker";
+import Card from "./Card.astro";
+import { Code } from "./Code";
+import Command from "./Command";
+import GitHub from "./GitHub.astro";
+import LiveLab from "./LiveLab.astro";
+import Loaders from "./Loaders";
+import Mistakes from "./Mistakes";
+import Release from "./Release";
+import { buttonVariants } from "./ui/button";
+import { Window } from "./Window";
+
+interface Props {
+	draft?: Draft;
+	post?: Post;
+	audit?: typeof defaultAudit;
+	evals?: typeof defaultEvals;
+}
+const { draft = DRAFT, post = POST, audit = defaultAudit, evals = defaultEvals } = Astro.props;
+const live = audit.results.reduce((sum, result) => sum + Object.values(result.live).filter(Boolean).length, 0);
+const total = audit.results.length * audit.mistakes.length;
+const mean = (values: number[]) => Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+const [plain, ours] = evals.runs;
+if (!plain || !ours) throw new Error("evals.json needs both runs");
+const count = new Intl.NumberFormat("en-US");
+const most = Math.max(1, mean(plain.lines), mean(ours.lines));
+// `cn` lets the last class win over the variant's own.
+const main = cn(
+	buttonVariants(),
+	"h-11 w-full bg-foreground px-5 text-[0.95rem] text-background shadow-sm hover:bg-foreground/85 sm:w-auto",
+);
+const second = cn(
+	buttonVariants({ variant: "outline" }),
+	"h-11 w-full bg-card px-5 text-[0.95rem] shadow-xs sm:w-auto",
+);
+const chip = "w-full max-w-md overflow-hidden rounded-xl border bg-card text-left shadow-md shadow-black/5";
+
+const FACTS = [
+	[count.format(audit.results.length), "frameworks, with the same definition"],
+	["17", "mistakes that the check finds"],
+	["0", "dependencies in the core"],
+	[`${Math.round((1 - mean(ours.lines) / Math.max(1, mean(plain.lines))) * 100)}%`, "less code, in our test"],
+];
+const without = `// app/[locale]/chair/page.tsx
+export const metadata = {
+  title: "The Oak chair",
+  alternates: { canonical: "/en/chair" },
+};
+
+const jsonLd = { "@type": "Product", name: "The Oak chair" };
+
+// app/sitemap.ts
+export default () => [
+  { url: "https://acme.com/en/chair" },
+];`;
+const withIt = `// seo.ts
+export const chair = site.page("/[locale]/chair", {
+  meta: {
+    title: "The Oak chair",
+    description: "Solid oak. Made to be repaired.",
+    schema: [product({ name: "The Oak chair", offers })],
+  },
+});
+
+// app/[locale]/chair/page.tsx
+export const generateMetadata = chair.metadata();
+`;
+const BAD = [
+	"No description, and nothing says so",
+	"Spanish exists, and no tag points to it",
+	"A product without a price: Google skips it",
+	"A sitemap to update by hand",
+];
+const GOOD = [
+	"A page without a description does not compile",
+	"Every language links to the others",
+	"The product asks for what Google asks for",
+	"The sitemap comes from the same definitions",
+];
+---
+<main>
+	<section class="relative overflow-clip">
+		<div aria-hidden="true" class="dots pointer-events-none absolute inset-0 mask-[radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)]"></div>
+		<div aria-hidden="true" class="glow pointer-events-none absolute top-[-18rem] left-1/2 h-[42rem] w-[min(72rem,140vw)] -translate-x-1/2"></div>
+		<div class="wrap relative pt-10 pb-20 sm:pt-16 lg:pb-28">
+			<div class="mx-auto flex max-w-4xl flex-col items-center text-center">
+				<a href="/audit/" class="group inline-flex items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-[0.82rem] text-muted-foreground shadow-xs transition-colors hover:border-foreground/15 hover:text-foreground">
+					<span class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Audit</span>
+					<span>{live} of {total} SEO mistakes go live<span class="max-sm:hidden"> without an error</span> →</span>
+				</a>
+				<h1 class="mt-6 text-[clamp(1.6rem,9vw,2.5rem)] leading-[1.04] tracking-[-0.045em] sm:text-6xl lg:text-[4.5rem]">
+					<span class="block">Your routes are typed.</span> <span class="block">Now your <span class="text-primary">SEO</span> is too.</span>
+				</h1>
+				<p class="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">Define each page once. Its head, sitemap, translations and structured data come from there, in the framework you already use.</p>
+				<div class="mt-7 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+					<a class={main} href="/docs/start/">Get started →</a>
+					<Command client:load run="anyseo init" small />
+				</div>
+			</div>
+			<div class="mx-auto mt-10 max-w-6xl sm:mt-14"><Bench client:load initial={draft} /></div>
+			<dl class="mx-auto mt-14 grid max-w-4xl grid-cols-2 overflow-hidden rounded-2xl border bg-card shadow-xs *:border-line md:grid-cols-4 [&>*:not(:first-child)]:border-l max-md:[&>*:nth-child(3)]:border-l-0 max-md:[&>*:nth-child(n+3)]:border-t">
+				{FACTS.map(([value, name]) => (
+					<div class="flex flex-col-reverse justify-end p-5">
+						<dt class="mt-1 text-sm leading-snug text-muted-foreground">{name}</dt>
+						<dd class="text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	</section>
+
+	<section class="band">
+		<div class="wrap">
+			<header>
+				<h2>Stop keeping your SEO in sync by hand</h2>
+				<p>The title is in one file, the sitemap in another, the translations in a third. Each one is right alone, and nothing compares them.</p>
+			</header>
+			<div class="grid gap-x-6 gap-y-12 lg:grid-cols-2">
+				{[
+					{ name: "Next.js alone", rows: without, aside: "It builds", wrong: true, items: BAD },
+					{ name: "Next.js with anyseo", rows: withIt, aside: "It compiles, and it is right", wrong: false, items: GOOD },
+				].map((side) => (
+					<div class="min-w-0">
+						<h3 class="mb-3 text-base tracking-[-0.01em]">{side.name}</h3>
+						<Window title={side.wrong ? "3 places" : "1 place"} verdict={{ text: side.aside, wrong: side.wrong }}>
+							<Code rows={side.rows.split("\n")} label={side.name} className="min-h-76" />
+						</Window>
+						<ul class="mt-6 grid gap-3">
+							{side.items.map((item) => (
+								<li class="flex items-start gap-3 text-[0.95rem] text-muted-foreground">
+									<span class:list={["mt-0.5 grid size-5 shrink-0 place-items-center rounded-full", side.wrong ? "bg-miss-soft text-miss" : "bg-url-soft text-url"]}>{side.wrong ? <XIcon className="size-3" /> : <CheckIcon className="size-3" />}</span>
+									{item}
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<section class="band bg-muted/30" id="loaders">
+		<div class="wrap">
+			<header>
+				<h2>Your loader already has the data</h2>
+				<p>anyseo never fetches. It takes what your page loaded, wherever your framework loads it, and checks that it has what the title and the description need.</p>
+			</header>
+			<Loaders client:visible initial={post} />
+			<ul class="mt-10 grid gap-x-8 gap-y-5 text-sm text-muted-foreground sm:grid-cols-3">
+				<li><b class="block font-semibold text-foreground">No second query</b>The page and its head read the same result.</li>
+				<li><b class="block font-semibold text-foreground">The type comes along</b>If <code>excerpt</code> can be empty, you are asked for a fallback.</li>
+				<li><b class="block font-semibold text-foreground">The sitemap uses it too</b><code>blogPost.list()</code> takes your posts, and leaves the drafts out.</li>
+			</ul>
+			<p class="mt-8 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/pages/">Pages and data, step by step →</a></p>
+		</div>
+	</section>
+
+	<section class="band">
+		<div class="wrap">
+			<header>
+				<h2>Would your framework warn you?</h2>
+				<p>We built the same small shop in eight frameworks and made six common SEO mistakes in each one, on purpose. Of those {total}, {live} reached the live site without a warning. Pick yours to see which.</p>
+			</header>
+			<Mistakes client:visible audit={audit} />
+			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/audit/">The eight side by side, and how we measured it →</a></p>
+		</div>
+	</section>
+
+	<section class="band bg-muted/30">
+		<div class="wrap">
+			<header>
+				<h2>Break this shop. See who notices</h2>
+				<p>Turn a mistake on and <code class="text-[0.9em]">anyseo check</code> reads the shop again, right here. You get a sentence and the fix. Your agent gets the same as data.</p>
+			</header>
+			<Breaker client:visible />
+			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/cli/">Run it on your own site →</a></p>
+		</div>
+	</section>
+
+	<section class="band" id="diff">
+		<div class="wrap">
+			<header>
+				<h2>Know what a release would cost you</h2>
+				<p>Your framework builds the site you have now. It does not remember the one that is live. <code class="text-[0.9em]">anyseo diff</code> compares the two before you publish, even if you changed framework in between.</p>
+			</header>
+			<Release client:visible />
+			<p class="mt-5 text-sm"><a class="font-medium text-primary hover:underline" href="/docs/cli/#diff">Add it to your CI →</a></p>
+		</div>
+	</section>
+
+	<section class="band bg-muted/30">
+		<div class="wrap">
+			<header>
+				<h2>One definition. The whole head</h2>
+				<p>You write what the page is. The types ask for what is missing, and the tags come out right.</p>
+			</header>
+			<div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+				<Card title="A route without SEO has a name" href="/docs/start/" class="lg:col-span-2">
+					<div slot="show" class={`${chip} max-w-lg`}>
+						<Code rows={["export const app = site.app([home, chair, guide]);"]} label="The app's pages" />
+						<p class="border-t bg-miss-soft px-4 py-3 font-mono text-xs leading-relaxed wrap-anywhere text-miss">Property '"Route without SEO: /about"' is missing</p>
+					</div>
+					anyseo reads the routes your framework already generates. Add a page and forget its SEO, and the typecheck tells you which one.
+				</Card>
+				<Card title="Out of the sitemap, by itself" href="/docs/sitemap/">
+					<div slot="show" class={chip}><Code rows={["meta: ({ post }) =>", "  post.draft", "    ? { index: false, title }", "    : { title, description },"]} label="A draft" /></div>
+					A draft gets its noindex and leaves the sitemap in the same line, so the two never disagree.
+				</Card>
+				<Card title="Rich results that Google accepts" href="/docs/structured-data/">
+					<div slot="show" class={chip}>
+						<Code rows={['product({ name: "The chair" })']} label="A product without a price" />
+						<p class="border-t bg-miss-soft px-4 py-3 font-mono text-xs leading-relaxed text-miss">needs offers, review or aggregateRating</p>
+					</div>
+					The builders ask for what Google asks for, not only for what schema.org allows.
+				</Card>
+				<Card title="Translations that point back" href="/docs/languages/">
+					<div slot="show" class={chip}><Code rows={['hreflang="en"  /en/chair', 'hreflang="es"  /es/chair', 'hreflang="x-default"  /en/chair']} label="The language tags" /></div>
+					Each language lists the others, because all of them come from one page.
+				</Card>
+				<Card title="Less code to keep" href="/docs/agents/" link="The whole test">
+					<dl slot="show" class="grid w-full max-w-md gap-4">
+						{[plain, ours].map((run) => (
+							<div>
+								<dt class="flex justify-between gap-4 text-sm"><span>{run.label}</span><b class="shrink-0 font-semibold tabular-nums">{count.format(mean(run.lines))} lines</b></dt>
+								<dd data-bar class:list={["mt-1.5 h-3 rounded-full", run === ours ? "bg-primary" : "bg-foreground/25"]} style={`width:${(mean(run.lines) / most) * 100}%`}></dd>
+							</div>
+						))}
+					</dl>
+					{evals.model} built the same site four times each way. All of them came out right, and with anyseo it took more steps: {count.format(mean(ours.steps))} against {count.format(mean(plain.steps))}.
+				</Card>
+				<Card title="Your coding agent knows when it is done" href="/docs/agents/" class="lg:col-span-2">
+					<div slot="show" class={`${chip} max-w-lg`}><Code rows={['{ "code": "SEO006",', '  "path": "/pricing",', '  "message": "The page … is not in the sitemap.",', '  "fix": "Return it from the page\'s .list(), or …" }']} label="An issue, as JSON" /></div>
+					Stable codes, a fix for each one and an exit code. There is an MCP server, and the guide ships inside the package.
+				</Card>
+				<Card title="What it will not do" href="/docs/start/" link="Read the docs">
+					<ul slot="show" class="grid gap-2.5 text-sm">
+						{["Write your titles", "Promise a position", "Replace Nuxt SEO: it feeds it"].map((item) => <li class="flex items-center gap-2.5"><span class="grid size-5 place-items-center rounded-full bg-muted text-muted-foreground"><XIcon className="size-3" /></span>{item}</li>)}
+					</ul>
+					It makes sure that what you wrote is what gets published. An app drawn only in the browser still needs a server or a prerender.
+				</Card>
+			</div>
+		</div>
+	</section>
+
+	<section class="band" id="frameworks">
+		<div class="wrap">
+			<header>
+				<h2>Eight frameworks, running on this page</h2>
+				<p>Each one is a real app, isolated in its own frame. Edit the post or follow a link: the head on the right is read back from the frame.</p>
+			</header>
+			<LiveLab initial={post} />
+		</div>
+	</section>
+
+	<section class="px-4 pb-20 lg:pb-28">
+		<div class="relative mx-auto max-w-5xl overflow-clip rounded-[2rem] border bg-card px-5 py-14 text-center shadow-lg shadow-black/5 sm:px-12 sm:py-20">
+			<div aria-hidden="true" class="dots pointer-events-none absolute inset-0 mask-[radial-gradient(ellipse_60%_80%_at_50%_100%,black,transparent)]"></div>
+			<div aria-hidden="true" class="glow pointer-events-none absolute -bottom-48 left-1/2 h-96 w-[48rem] -translate-x-1/2"></div>
+			<div class="relative flex flex-col items-center">
+				<h2 class="max-w-2xl text-3xl leading-[1.08] tracking-[-0.04em] sm:text-5xl">Find out what your site is missing</h2>
+				<p class="mt-4 max-w-lg text-muted-foreground sm:text-lg">The check works on any site, before you change a line of code.</p>
+				<div class="mt-8 w-full max-w-md text-left"><Command client:visible run="anyseo check https://your-site.com" /></div>
+				<div class="mt-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+					<a class={main} href="/docs/start/">Read the docs →</a>
+					<a class={second} href="https://github.com/damianricobelli/anyseo"><GitHub /> Star on GitHub</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</main>
+
+<script>
+	import { inView } from "motion";
+	import { animate } from "motion/mini";
+
+	// The two bars grow together the first time they are seen: the comparison is the point.
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		for (const bar of document.querySelectorAll<HTMLElement>("[data-bar]")) {
+			if (bar.getBoundingClientRect().top < innerHeight) continue;
+			// It is the row that is watched: a bar cut to nothing never counts as seen.
+			bar.style.clipPath = "inset(0 100% 0 0)";
+			inView(bar.parentElement ?? bar, () => void animate(bar, { clipPath: "inset(0 0% 0 0)" }, { duration: 0.7, ease: [0.77, 0, 0.175, 1] }), { amount: 1 });
+		}
+	}
+</script>

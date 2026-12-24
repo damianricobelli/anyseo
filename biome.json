@@ -1,0 +1,120 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+	"files": {
+		"includes": [
+			"**",
+			"!.turbo",
+			"!.changeset",
+			"!**/dist",
+			"!**/build",
+			"!**/out",
+			"!**/.next",
+			"!**/.nuxt",
+			"!**/.output",
+			"!**/.astro",
+			"!**/.angular",
+			"!**/.svelte-kit",
+			"!**/.react-router",
+			"!**/*.gen.ts",
+			"!**/next-env.d.ts",
+			"!apps/docs/public/live",
+			"!apps/docs/src/data",
+			"!**/typed-router.d.ts"
+		]
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"formatter": {
+		"lineWidth": 120
+	},
+	"markdown": {
+		"formatter": {
+			"enabled": false
+		}
+	},
+	"yaml": {
+		"formatter": {
+			"enabled": false
+		}
+	},
+	"linter": {
+		"rules": {
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "off",
+				"noConsole": {
+					"level": "error",
+					"options": {
+						"allow": ["log", "error"]
+					}
+				},
+				"noConfusingVoidType": "off"
+			},
+			"correctness": {
+				"noUnusedVariables": "error",
+				"noUnusedImports": "error"
+			},
+			"complexity": {
+				"noBannedTypes": "off",
+				"noCommaOperator": "off"
+			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["**/*.vue", "**/*.svelte", "**/*.astro"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noUnusedVariables": "off",
+						"noUnusedImports": "off"
+					},
+					"style": {
+						"useImportType": "off",
+						"useConst": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/docs/**"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noArrayIndexKey": "off",
+						"noTemplateCurlyInString": "off"
+					},
+					"a11y": {
+						"noSvgWithoutTitle": "off",
+						"useSemanticElements": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["apps/docs/src/components/ui/**"],
+			"linter": {
+				"rules": {
+					"a11y": {
+						"noLabelWithoutControl": "off",
+						"useKeyWithClickEvents": "off",
+						"useSemanticElements": "off"
+					}
+				}
+			}
+		}
+	],
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
+}

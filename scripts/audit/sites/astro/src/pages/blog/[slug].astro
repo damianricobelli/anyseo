@@ -1,0 +1,15 @@
+---
+export const getStaticPaths = () => [{ params: { slug: "hello" } }, { params: { slug: "secret" } }];
+const { slug } = Astro.params;
+---
+<html lang="en">
+	<head>
+		<title>{slug}</title>
+		<meta name="description" content={`About ${slug}`} />
+		{slug === "secret" && <meta name="robots" content="noindex" />}
+	</head>
+	<body>
+		<nav><a href="/about">About</a> <a href="/chair">Chair</a> <a href="/en/guide">Guide</a> <a href="/es/guide">Guía</a> <a href="/blog/hello">Hello</a> <a href="/blog/secret">Draft</a></nav>
+		<h1>Post</h1>
+	</body>
+</html>

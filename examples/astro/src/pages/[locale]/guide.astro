@@ -1,0 +1,8 @@
+---
+import Layout from "../../Layout.astro";
+import { guide } from "../../seo";
+
+export const getStaticPaths = () => [{ params: { locale: "en" } }, { params: { locale: "es" } }];
+const { locale } = Astro.params;
+---
+<Layout head={guide.head({ params: { locale } })}><h1>Guide</h1></Layout>

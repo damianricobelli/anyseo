@@ -1,0 +1,15 @@
+---
+const { head } = Astro.props as { head: string };
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<Fragment set:html={head} />
+	</head>
+	<body>
+		<nav><a href={`${base}/`}>Home</a> <a href={`${base}/about`}>About</a> <a href={`${base}/chair`}>Chair</a> <a href={`${base}/en/guide`}>Guide</a> <a href={`${base}/es/guide`}>Guía</a> <a href={`${base}/blog/hello`}>Hello</a> <a href={`${base}/blog/chairs`}>Chairs</a> <a href={`${base}/blog/secret`}>Draft</a> </nav>
+		<slot />
+	</body>
+</html>

@@ -1,0 +1,15 @@
+---
+import { getPost, posts } from "@examples/data";
+import Layout from "../../Layout.astro";
+import { blogPost } from "../../seo";
+
+export const getStaticPaths = () => posts.map(({ slug }) => ({ params: { slug } }));
+const { slug } = Astro.params;
+const post = getPost(slug);
+---
+<Layout head={blogPost.head({ params: { slug }, data: { post } })}>
+	<article>
+		<h1>{post.title}</h1>
+		<p>{post.excerpt}</p>
+	</article>
+</Layout>

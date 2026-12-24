@@ -1,0 +1,65 @@
+---
+title: "Sitemap and robots"
+description: "Every indexable page, once, without a list to keep by hand."
+---
+
+## Fixed pages are already in it
+
+`site.app([home, about])` is the sitemap. There is no second list to forget.
+
+## Pages with parameters
+
+Say which ones exist with `.list()`, in the server file:
+
+```ts title="seo.server.ts"
+export const app = site.app([
+	home,
+	blogPost.list(async () =>
+		(await db.posts.all()).map((post) => ({
+			params: { slug: post.slug },
+			data: { post },
+			lastmod: post.updatedAt,
+		})),
+	),
+]);
+```
+
+List all of them, drafts included. The page's own `meta` decides which ones are indexable, so the sitemap and the `noindex` tag cannot disagree.
+
+Forgetting it is a type error: `Missing .list() for: /blog/[slug]`.
+
+| | |
+| --- | --- |
+| `.list(false)` | Leave the page out on purpose |
+| `indexed: true` in an entry | Instead of `data`, when loading it for every page costs too much |
+
+## Serve it
+
+`app.fetch(request)` answers `/sitemap.xml` and `/robots.txt`. Past 50,000 URLs it splits the sitemap by itself.
+
+If your build is a folder with no server:
+
+```bash
+npx anyseo emit --app src/seo.server.ts
+```
+
+## robots.txt
+
+```ts
+site.app([home], {
+	robots: {
+		disallow: ["/api/"],
+		rules: [{ userAgent: "GPTBot", disallow: ["/"] }],
+	},
+});
+```
+
+A page that is in the sitemap and blocked by `disallow` is an error, not a surprise.
+
+## Previews
+
+```ts
+defineSite({ url, name, indexable: process.env.VERCEL_ENV === "production" });
+```
+
+With `indexable: false`, every page says `noindex` and the sitemap is empty. robots.txt keeps allowing crawlers on purpose: they have to open a page to read its `noindex`.

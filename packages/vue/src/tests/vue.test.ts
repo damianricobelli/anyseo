@@ -1,0 +1,35 @@
+import { expect, test } from "vitest";
+import { bind, toUnhead } from "../bind";
+import { product } from "../index";
+
+const site = bind<any>(() => {})({ url: "https://acme.com", name: "Acme", title: (page) => `${page} · Acme` });
+interface Data {
+	title: string;
+	draft?: boolean;
+}
+const post = site.page("/blog/:slug" as never, {
+	meta: ({ title, draft }: Data) =>
+		draft
+			? { index: false, title }
+			: { title, description: "d", schema: [product({ name: title, offers: { price: 1, currency: "USD" } })] },
+}) as any;
+
+test("follows the data, and turns off any other title template", () => {
+	let read = () => ({}) as ReturnType<typeof toUnhead>;
+	const other = bind<any>((input) => (read = input))({ url: "https://acme.com", name: "Acme" });
+	const data: { current?: Data } = {};
+	(other.page("/blog/:slug", { meta: ({ title }: Data) => ({ title, description: "d" }) }) as any).useSeo(() => ({
+		params: { slug: "a" },
+		data: data.current,
+	}));
+	expect(read()).toMatchObject({ title: "Acme", link: [] });
+	data.current = { title: "A" };
+	expect(read()).toMatchObject({
+		title: "A",
+		titleTemplate: null,
+		link: [{ rel: "canonical", href: "https://acme.com/blog/a" }],
+	});
+});
+test("structured data", () => {
+	expect(toUnhead(post.resolve({ params: { slug: "a" }, data: { title: "A" } })).script).toHaveLength(1);
+});

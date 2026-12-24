@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm build:packages
+
+      - name: Create Release Pull Request or Publish
+        # Keep the action's major in step with @changesets/cli: v1 only understands the output of CLI v2,
+        # so with CLI v3 it publishes to npm but never pushes the git tags or creates the GitHub releases.
+        uses: changesets/action@v2
+        with:
+          version-script: pnpm ci:version
+          commit-message: "chore: new release"
+          pr-title: "chore: new release"
+          publish-script: pnpm ci:release
+        env:
+          # Trusted publishing (OIDC) cannot create a package that is not on npm yet, so the first release
+          # needs the NPM_TOKEN secret. Delete it once each package trusts this workflow.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

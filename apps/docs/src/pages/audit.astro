@@ -1,0 +1,35 @@
+---
+import Matrix from "../components/Matrix";
+import data from "../data/audit.json";
+import Base from "../layouts/Base.astro";
+import { audit } from "../seo";
+
+const date = new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(data.date));
+---
+<Base head={audit.head()}>
+	<main class="wrap audit prose">
+		<h1>What slips through in eight frameworks</h1>
+		<p class="lead">One small shop, built eight times with the same six mistakes. “Goes live” means that the mistake reached the published site and the build said nothing about it.</p>
+		<Matrix client:load />
+		<h2>How it was measured</h2>
+		<ol>
+			<li>Each site follows its framework's own docs, with the sitemap that framework offers or, where it offers none, one written by hand.</li>
+			<li>The site is built and served. Vue, which draws in the browser, is read after running its JavaScript in Chrome, as Google does.</li>
+			<li><code>anyseo check</code> crawls it, and one rule decides each cell. We also search the build's log for a warning about those pages. There was none.</li>
+		</ol>
+		<p>Measured on {date}. Repeat it with <code>pnpm audit:frameworks</code>: the eight sites are in <a href="https://github.com/damianricobelli/anyseo/tree/main/scripts/audit">the repository</a>.</p>
+		<h2>What was tested</h2>
+		<div class="versions" tabindex="0" role="region" aria-label="Versions">
+			<table>
+				<thead><tr><th scope="col">Framework</th><th scope="col">Versions</th><th scope="col">Sitemap</th></tr></thead>
+				<tbody>{data.results.map((result) => <tr><th scope="row">{result.name}</th><td>{Object.entries(result.versions).map(([name, version]) => `${name} ${version}`).join(", ")}</td><td>{result.sitemap}</td></tr>)}</tbody>
+			</table>
+		</div>
+		<h2>How to read it</h2>
+		<ul>
+			<li>A sitemap written by hand has the mistakes its author made. The point is not that the framework made them, but that nothing noticed.</li>
+			<li>We wrote both the audit and the library. The rules follow <a href="https://developers.google.com/search/docs">Google's documentation</a>, and you can run them on a site that does not use anyseo.</li>
+			<li>With anyseo, five of the six cannot be written or fix themselves. The sixth, a redirect listed by hand, is found by <code>check</code>.</li>
+		</ul>
+	</main>
+</Base>
