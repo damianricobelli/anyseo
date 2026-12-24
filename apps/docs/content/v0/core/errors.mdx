@@ -18,7 +18,7 @@ These stop the build or appear in the console during development.
 
 ### SEO101
 
-A URL was built without one of its parameters. Pass every parameter of the route.
+A URL was built without one of its parameters. Pass every parameter of the route. `.` and `..` are not valid values: a URL reads them as "go up".
 
 ### SEO102
 
@@ -34,8 +34,18 @@ A route with parameters has no `.list()`. Add it, or use `.list(false)`.
 
 ### SEO105
 
-An entry of `.list()` has no `data`, so nothing says whether the page is indexable. Add `data`, or `indexed: true`.
+An entry of `.list()` has no `data`, so nothing says whether the page is indexable. Add `data`, or `indexed: true`. If `meta` failed for another reason, the message ends with that error.
+
+A page without parameters whose `meta` reads data needs `.list()` too: `home.list(async () => [{ data: { hero: await getHero() } }])`.
 
 ### SEO106
 
 The `url` of `defineSite` is not absolute. Include `https://`.
+
+### SEO107
+
+`alternates` gives parameters for some languages and says nothing about another one. Write every language, with `false` where there is no translation.
+
+### SEO108
+
+A `lastmod` is not a date that search engines can read. Use a `Date`, or text such as `2026-01-31` or `2026-01-31T10:00:00Z`.

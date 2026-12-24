@@ -37,7 +37,7 @@ It compares the site that is live with your new build, even if you changed frame
 
 | | |
 | --- | --- |
-| `check [folder or url]` | Finds 17 kinds of mistakes in a build or a running site |
+| `check [folder or url]` | Finds 18 kinds of mistakes in a build or a running site |
 | `diff <live> [new]` | What the new version would lose in search |
 | `explain <page>` | Whether a page is indexable, and what decides it |
 | `init` | Sets up anyseo in your framework. Never overwrites a file |

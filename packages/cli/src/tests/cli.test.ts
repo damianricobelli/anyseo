@@ -5,13 +5,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { audit } from "../audit";
+import { audit, isNoIndex } from "../audit";
 import { check, diff, explain } from "../commands";
 import { compare } from "../compare";
 import { readHead } from "../html";
 import { FRAMEWORKS, type Framework, init } from "../init";
 import { handle } from "../mcp";
-import { readRobots } from "../read";
+import { readRobots, readSitemap } from "../read";
 
 const run = promisify(execFile);
 const project = async (files: Record<string, string>) => {
@@ -273,7 +273,7 @@ test("diff: a running site against a folder, and against itself", async () => {
 	// This server answers with the final slash and has no redirect without it.
 	const strict = await project({ "old/strict.html": html("Strict", "/strict/") });
 	expect((await diff({ root: strict, before: "old", after: origin })).issues).toEqual([]);
-	await expect(diff({ root: await project({ "empty/a.txt": "" }), before: "empty" })).rejects.toThrow("no pages");
+	await expect(diff({ root: await project({ "empty/a.txt": "" }), before: "empty" })).rejects.toThrow("no HTML");
 });
 
 test("mcp speaks the same as the terminal", async () => {
@@ -344,4 +344,159 @@ test("exit codes: 0 fine, 1 errors, 2 could not run", async () => {
 	});
 	expect((await exec(app, "emit", "--app", "seo.server.ts")).code).toBe(0);
 	expect(await readFile(join(app, "dist/robots.txt"), "utf8")).toBe("r");
+});
+
+/** A site that answers with what each path says: HTML, a status, a redirect, or nothing at all. */
+const serve = async (pages: Record<string, string | number | [number, string]>, fallback: number | string = 404) => {
+	const hits: string[] = [];
+	const other = createServer((request, response) => {
+		const path = request.url as string;
+		hits.push(path);
+		const answer = pages[path] ?? (typeof fallback === "string" ? [308, `${fallback}${path}`] : fallback);
+		if (answer === 0) return request.socket.destroy();
+		if (typeof answer === "number") return response.writeHead(answer, { "content-type": "text/html" }).end("<html>");
+		if (Array.isArray(answer)) return response.writeHead(answer[0] as number, { location: String(answer[1]) }).end();
+		const type = /\.xml$/.test(path) ? "application/xml" : /\.txt$/.test(path) ? "text/plain" : "text/html";
+		return response.writeHead(200, { "content-type": type }).end(answer);
+	});
+	await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+	const { port } = other.address() as { port: number };
+	return { url: `http://127.0.0.1:${port}`, port, hits, close: () => other.close() };
+};
+const site = async (pages: Record<string, string | number | [number, string]>, max?: number) => {
+	const it = await serve(pages);
+	try {
+		return { report: await check({ root: await project({}), target: it.url, max }), hits: it.hits };
+	} finally {
+		it.close();
+	}
+};
+const linking = (title: string, path: string, ...links: string[]) =>
+	html(title, path).replace("</body>", `${links.map((href) => `<a href="${href}">x</a>`).join("")}</body>`);
+
+test("a site that is down, or an empty folder, never passes", async () => {
+	const root = await project({ "empty/readme.txt": "" });
+	for (const status of [404, 500]) {
+		const it = await serve({}, status);
+		await expect(check({ root, target: it.url })).rejects.toThrow(`(${status})`);
+		it.close();
+	}
+	const away = await serve({}, "https://example.invalid");
+	await expect(check({ root, target: away.url })).rejects.toThrow("https://example.invalid");
+	await expect(diff({ root, before: origin, after: away.url })).rejects.toThrow("Pass that address instead");
+	away.close();
+	await expect(check({ root, target: "empty" })).rejects.toThrow("no HTML");
+	await expect(check({ root, target: "nope" })).rejects.toThrow("no folder");
+});
+
+test("the same site under another address is followed", async () => {
+	const real = await serve({ "/": html("Home", "/"), "/sitemap.xml": sitemap("/") });
+	const old = await serve({}, real.url);
+	expect(await check({ root: await project({}), target: old.url })).toMatchObject({ ok: true, pages: 1, issues: [] });
+	real.close();
+	old.close();
+});
+
+test("one page that fails does not hide the others", async () => {
+	const { report } = await site({
+		"/": linking("Home", "/", "/dead", "/about.html", "/account", "/file.pdf"),
+		"/dead": 0,
+		"/account": 401,
+		"/about.html": "<html><body>no title</body></html>",
+		"/bad": html("Bad", "/bad").replace("https://acme.com/bad", "https://"),
+		"/sitemap.xml": sitemap("/", "/bad"),
+	});
+	expect(rules(report)).toEqual([
+		"missing-title /about.html",
+		"missing-description /about.html",
+		"missing-from-sitemap /about.html",
+		"bad-canonical /bad",
+		"missing-canonical /about.html",
+		"missing-social /about.html",
+		"broken-link /dead",
+	]);
+	expect(report.issues.at(-1)?.evidence).toEqual({ status: 0, from: "/" });
+});
+
+test("--max is a limit, and says what it left out", async () => {
+	const paths = Array.from({ length: 50 }, (_, index) => `/p${index}`);
+	const pages = Object.fromEntries(paths.map((path) => [path, html(path, path)]));
+	const { report, hits } = await site({ ...pages, "/": html("Home", "/"), "/sitemap.xml": sitemap("/", ...paths) }, 10);
+	expect(report).toMatchObject({ ok: true, pages: 10, skipped: 41, issues: [] });
+	expect(hits.length).toBeLessThan(15);
+});
+
+test("a canonical that names another host", async () => {
+	const { report } = await site({
+		"/": linking("Home", "/", "/a", "/b"),
+		"/b": html("B", "/b"),
+		"/a": html("A", "/a").replace("https://acme.com", "http://localhost:3000"),
+		"/sitemap.xml": sitemap("/", "/a", "/b"),
+	});
+	expect(rules(report)).toEqual(["bad-canonical /a"]);
+	const moved = { path: "/a", status: 200, head: readHead(html("/a", "/a").replace("acme.com", "staging.acme.dev")) };
+	const only = { partial: false, pages: [seen("/a")] };
+	expect(rules(compare(only, { partial: false, pages: [moved] }))).toEqual(["canonical-moved /a"]);
+	// A preview that names itself is not a loss.
+	const preview = { partial: false, pages: [moved], origin: "https://staging.acme.dev" };
+	expect(compare(only, preview).issues).toEqual([]);
+});
+
+test("robots values, one directive at a time", () => {
+	const page = (content: string, header?: string) => ({
+		path: "/",
+		status: 200,
+		header,
+		head: readHead(html("H", "/", `<meta name="robots" content="${content}">`)),
+	});
+	expect(isNoIndex(page("index, max-image-preview:none"))).toBe(false);
+	expect(isNoIndex(page("follow, NOINDEX"))).toBe(true);
+	expect(isNoIndex(page("none"))).toBe(true);
+	expect(isNoIndex(page("", "otherbot: noindex, nofollow"))).toBe(false);
+	expect(isNoIndex(page("", "googlebot: noindex"))).toBe(true);
+	expect(isNoIndex(page("", "max-snippet: 5, noindex"))).toBe(true);
+});
+
+test("sitemaps with CDATA, attributes and single quotes", () => {
+	const map = readSitemap(
+		`<urlset><url xmlns="x"><loc><![CDATA[https://acme.com/a?x=1&y=2]]></loc><xhtml:link rel='alternate' hreflang='es' href='https://acme.com/es'/></url></urlset>`,
+	);
+	expect(map.urls).toEqual(["/a?x=1&y=2"]);
+	expect(map.languages).toEqual({ "/a?x=1&y=2": { es: "https://acme.com/es" } });
+});
+
+test("translations may share a title, and a page may not move to one that hides", () => {
+	const pair =
+		'<link rel="alternate" hreflang="en" href="https://acme.com/a"><link rel="alternate" hreflang="es" href="https://acme.com/b">';
+	const pages = [seen("/a", pair, "Blog"), seen("/b", pair, "Blog")];
+	expect(audit({ partial: false, sitemap: ["/a", "/b"], pages }).issues).toEqual([]);
+	const after = { partial: false, pages: [{ path: "/a", status: 308, redirect: "/b" }, seen("/b", noindex)] };
+	expect(rules(compare({ partial: false, pages: [seen("/a")] }, after))).toEqual(["now-hidden /a"]);
+});
+
+test("explain finds a page that nothing links", async () => {
+	expect(await explain("/strict/", { root: await project({}), target: origin })).toMatchObject({ found: true });
+	expect(await explain("/nope", { root: await project({}), target: origin })).toMatchObject({ found: false });
+});
+
+test("mcp: bad input is an answer, not a crash", async () => {
+	const call = (params: unknown) => handle({ method: "tools/call", params }, ".", "1.0.0");
+	expect(await call({ name: "diff", arguments: {} })).toMatchObject({ isError: true });
+	expect(JSON.stringify(await call({ name: "diff", arguments: {} }))).toContain("before");
+	expect(await handle({ method: "initialize", params: { protocolVersion: "1999" } }, ".", "1")).toMatchObject({
+		protocolVersion: "2025-06-18",
+	});
+});
+
+test("init: Next with its own sitemap and cacheComponents", async () => {
+	const root = await project({
+		"package.json": '{"dependencies":{"next":"16"}}',
+		"next.config.ts": "export default { cacheComponents: true };",
+		"app/sitemap.ts": "",
+	});
+	const result = await init({ root });
+	expect(result.next[0]).toContain("Delete app/sitemap.ts");
+	expect(await readFile(join(root, "app/robots.txt/route.ts"), "utf8")).not.toContain("dynamic");
+	await expect(init({ root, framework: "toString" })).rejects.toThrow("Which framework");
+	await expect(init({ root: join(root, "app") })).rejects.toThrow("no package.json");
 });

@@ -9,7 +9,13 @@ export const REQUIRED: Readonly<Record<string, readonly (string | readonly strin
 	Product: ["name", ["offers", "review", "aggregateRating"]],
 	Event: ["name", "startDate", "location"],
 	Recipe: ["name", "image"],
-	JobPosting: ["title", "description", "datePosted", "hiringOrganization", "jobLocation"],
+	JobPosting: [
+		"title",
+		"description",
+		"datePosted",
+		"hiringOrganization",
+		["jobLocation", "applicantLocationRequirements"],
+	],
 	LocalBusiness: ["name", "address"],
 	VideoObject: ["name", "thumbnailUrl", "uploadDate"],
 	SoftwareApplication: ["name", "offers", ["aggregateRating", "review"]],
@@ -145,10 +151,32 @@ export const event = ({
 export const recipe = ({ more, ...value }: { name: string; image: string | readonly string[] } & More) =>
 	node("Recipe", value, more);
 
+/** Google asks for the country. The rest helps people nearby to find it. */
+export interface Address {
+	country: string;
+	region?: string;
+	city?: string;
+	street?: string;
+	postalCode?: string;
+}
+const postal = (value: Address) => ({
+	"@type": "PostalAddress",
+	streetAddress: value.street,
+	addressLocality: value.city,
+	addressRegion: value.region,
+	postalCode: value.postalCode,
+	addressCountry: value.country,
+});
+
 export const jobPosting = ({
 	more,
 	...value
-}: { title: string; description: string; posted: When; organization: string; address: string } & More) =>
+}: { title: string; description: string; posted: When; organization: string } & (
+	| { address: Address; remote?: undefined }
+	/** Fully remote. The value is the country, or countries, people can work from. */
+	| { address?: undefined; remote: string | readonly string[] }
+) &
+	More) =>
 	node(
 		"JobPosting",
 		{
@@ -156,7 +184,11 @@ export const jobPosting = ({
 			description: value.description,
 			datePosted: when(value.posted),
 			hiringOrganization: { "@type": "Organization", name: value.organization },
-			jobLocation: { "@type": "Place", address: value.address },
+			jobLocation: value.address && { "@type": "Place", address: postal(value.address) },
+			...(value.remote && {
+				jobLocationType: "TELECOMMUTE",
+				applicantLocationRequirements: [value.remote].flat().map((name) => ({ "@type": "Country", name })),
+			}),
 		},
 		more,
 	);
@@ -164,7 +196,12 @@ export const jobPosting = ({
 export const localBusiness = ({
 	more,
 	...value
-}: { name: string; address: string; telephone?: string; url?: string } & More) => node("LocalBusiness", value, more);
+}: { name: string; address: string | Address; telephone?: string; url?: string } & More) =>
+	node(
+		"LocalBusiness",
+		{ ...value, address: typeof value.address === "string" ? value.address : postal(value.address) },
+		more,
+	);
 
 export const video = ({
 	more,

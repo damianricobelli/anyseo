@@ -21,6 +21,7 @@ import { blogPost } from "#shared/seo";
 
 const { params } = useRoute("blog-slug");
 const { data: post } = await useAsyncData(`post-${params.slug}`, () => getPost(params.slug));
+if (!post.value) throw createError({ statusCode: 404, fatal: true });
 
 blogPost.useSeo(() => ({ params, data: post.value && { post: post.value } }));
 </script>

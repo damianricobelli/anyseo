@@ -99,13 +99,35 @@ const translated = defineSite({ url: "https://a.com", name: "A", locales: ["en",
 // `meta` waits for its context while `alternates` does not: both must still agree on the data.
 translated.page("/:locale/:slug", {
 	meta: (data: { title: string }, { locale }) => ({ title: `${data.title} ${locale}`, description: "d" }),
-	alternates: (data: { title: string }) => ({ es: { slug: data.title } }),
+	alternates: (data: { title: string }) => ({ en: { slug: data.title }, es: { slug: data.title } }),
 });
 translated.page("/:locale/:slug", {
 	meta: (data: { title: string }) => ({ title: data.title, description: "d" }),
 	// @ts-expect-error alternates reads the same data as meta
-	alternates: (data: { other: number }) => ({ es: { slug: String(data.other) } }),
+	alternates: (data: { other: number }) => ({ en: { slug: "a" }, es: { slug: String(data.other) } }),
 });
+translated.page("/:locale/:slug", {
+	meta: { title: "T", description: "d" },
+	// @ts-expect-error parameters for one language ask for all of them
+	alternates: { es: { slug: "a" } },
+});
+translated.page("/:locale/:slug", { meta: { title: "T", description: "d" }, alternates: { es: false } });
 // @ts-expect-error The data has to be declared: it is never a silent any
 translated.page("/x", { meta: (data) => ({ title: data.title, description: "d" }) });
 plain.page("/x/:slug()", { meta: { title: "X", description: "d" } }).url({ slug: "a" });
+
+// Parameters inside a segment, patterns and catch-alls.
+const meta = { title: "X", description: "d" };
+plain.page("/post-[id]", { meta }).url({ id: "1" });
+plain.page("/[a]-[b]", { meta }).url({ a: "1", b: "2" });
+plain.page("/x/[id=int]", { meta }).url({ id: "1" });
+plain.page("/x/:id(\\d+)", { meta }).url({ id: "1" });
+plain.page("/x/:id(\\d+)?", { meta }).url();
+plain.page("/x/:rest+", { meta }).url({ rest: ["a"] });
+plain.page("/x/{$name}.txt", { meta }).url({ name: "a" });
+plain.page("/x/:post-id", { meta }).url({ "post-id": "a" });
+plain.page("/docs/*", { meta }).url({ "*": "a/b" });
+// @ts-expect-error parameter missing
+plain.page("/docs/*", { meta }).url();
+// @ts-expect-error a page whose meta reads data needs it for the sitemap too
+plain.app([plain.page("/", { meta: ({ hero }: { hero: string }) => ({ title: hero, description: "d" }) })]);

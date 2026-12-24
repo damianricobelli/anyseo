@@ -31,11 +31,12 @@ export function readHead(html: string): Head {
 		onopentag(name, attrs) {
 			if (name === "svg") svg++;
 			if (name === "title" && !svg) [text, kind] = ["", "title"];
-			if (name === "script" && attrs.type === "application/ld+json") [text, kind] = ["", "json"];
+			if (name === "script" && /^application\/ld\+json\b/i.test(attrs.type?.trim() ?? "")) [text, kind] = ["", "json"];
 			if (name === "a" && attrs.href && !/\bnofollow\b/.test(attrs.rel ?? "")) head.links.push(attrs.href);
 			if (name === "link" && attrs.href) {
-				if (attrs.rel === "canonical") head.canonicals.push(attrs.href);
-				if (attrs.rel === "alternate" && attrs.hreflang) head.languages[attrs.hreflang.toLowerCase()] = attrs.href;
+				const rel = (attrs.rel ?? "").toLowerCase().split(/\s+/);
+				if (rel.includes("canonical")) head.canonicals.push(attrs.href);
+				if (rel.includes("alternate") && attrs.hreflang) head.languages[attrs.hreflang.toLowerCase()] = attrs.href;
 			}
 			if (name === "meta") {
 				const key = (attrs.name ?? attrs.property ?? "").toLowerCase();

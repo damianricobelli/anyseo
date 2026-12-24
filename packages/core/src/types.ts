@@ -9,19 +9,38 @@ export type LocaleKey = "locale" | "lang";
 /** The route map before any router is registered: any path goes, and its pattern types the parameters. */
 export type AnyRoutes = { [K in Path]: unknown };
 type Unknown<R> = Path extends keyof R ? true : false;
+/** `[id=int]` is `id`. */
+type Name<N extends string> = N extends `${infer K}=${string}` ? K : N;
+type Many = string | readonly string[];
 type Segment<S extends string> = S extends "$"
 	? { _splat: string }
-	: S extends `[[...${infer N}]]`
-		? { [K in N]?: string | readonly string[] }
-		: S extends `[...${infer N}]`
-			? { [K in N]: string | readonly string[] }
-			: S extends `[[${infer N}]]` | `:${infer N}?` | `{-$${infer N}}`
-				? { [K in N]?: string }
-				: S extends `:${infer N}(${string}`
-					? { [K in N]: string }
-					: S extends `[${infer N}]` | `:${infer N}` | `$${infer N}`
-						? { [K in N]: string }
-						: {};
+	: S extends "*"
+		? { "*": Many }
+		: S extends `(${string})`
+			? {}
+			: S extends `[[...${infer N}]]`
+				? { [K in N]?: Many }
+				: S extends `[[${infer N}]]` | `{-$${infer N}}`
+					? { [K in Name<N>]?: string }
+					: S extends `[...${infer N}]`
+						? { [K in N]: Many }
+						: S extends `:${infer N}(${string})${"?" | "*"}` | `:${infer N}${"?" | "*"}`
+							? { [K in N]?: S extends `${string}*` ? Many : string }
+							: S extends `:${infer N}+`
+								? { [K in N]: Many }
+								: S extends `$${infer N}`
+									? { [K in N]: string }
+									: Inside<S>;
+/** A parameter alone, or next to text or to another one: `post-[id]`, `[a]-[b]`, `{$name}.txt`, `:id(\\d+)`. */
+type Inside<S extends string> = S extends `${string}[${infer N}]${infer Rest}`
+	? { [K in Name<N>]: string } & Inside<Rest>
+	: S extends `${string}{$${infer N}}${infer Rest}`
+		? { [K in N]: string } & Inside<Rest>
+		: S extends `${string}:${infer N}(${string})${infer Rest}`
+			? { [K in N]: string } & Inside<Rest>
+			: S extends `${string}:${infer N}`
+				? { [K in N]: string }
+				: {};
 type Pattern<P extends string> = P extends `${infer S}/${infer Rest}` ? Segment<S> & Pattern<Rest> : Segment<P>;
 type Flat<T> = { [K in keyof T]: T[K] };
 export type ParamsOf<R, K extends keyof R> =
@@ -42,23 +61,23 @@ export interface Image {
 
 interface Shared {
 	title: string | { absolute: string };
-	image?: Image;
-	type?: "website" | "article" | "profile" | "book";
+	image?: Image | undefined;
+	type?: "website" | "article" | "profile" | "book" | undefined;
 	/** JSON-LD. Use the builders of `@anyseo/core/schema`, typed after what Google requires. */
-	schema?: readonly SchemaNode[];
-	/** Any other `<meta name>`, by name. */
-	other?: Readonly<Record<string, string>>;
+	schema?: readonly SchemaNode[] | undefined;
+	/** Any other `<meta>`, by name. `article:author` and the like go in `property`. */
+	other?: Readonly<Record<string, string>> | undefined;
 }
 export interface Indexable extends Shared {
-	index?: true;
+	index?: true | undefined;
 	description: string;
 	/** Only when another URL is the main version of this content. The default is the page's own URL. */
-	canonical?: Url;
+	canonical?: Url | undefined;
 }
 export interface NoIndex extends Shared {
 	index: false;
-	description?: string;
-	canonical?: never;
+	description?: string | undefined;
+	canonical?: undefined;
 }
 export type Meta = Indexable | NoIndex;
 
@@ -66,16 +85,18 @@ export type Meta = Indexable | NoIndex;
 export interface LooseMeta extends Omit<Shared, "title"> {
 	title?: Shared["title"] | null;
 	description?: string | null;
-	index?: boolean;
-	canonical?: Url;
+	index?: boolean | undefined;
+	canonical?: Url | undefined;
 }
 
 type Known = keyof LooseMeta;
 type Empty<T> = undefined extends T ? true : null extends T ? true : false;
-type Field<M, K extends string> = M extends { [P in K]: infer T }
-	? Empty<T> extends true
+type Field<M, K extends string> = K extends keyof M
+	? {} extends Pick<M, K>
 		? `${K} can be empty: add a fallback, or return index: false`
-		: never
+		: Empty<M[K]> extends true
+			? `${K} can be empty: add a fallback, or return index: false`
+			: never
 	: `${K} is missing: add it, or return index: false`;
 type Problem<M> = M extends unknown
 	?
@@ -102,8 +123,11 @@ export interface Context<P, L extends string, S extends string> {
 	search: Partial<Record<S, string>>;
 }
 
-/** The same page in other languages: its parameters there, a path, or `false` when it has no translation. */
-export type Alternates<P, L extends string> = Partial<Record<L, NoLocale<P> | Path | false>>;
+/**
+ * The same page in other languages: its parameters there, a path, or `false` when it has no translation.
+ * With parameters, every language has to be there: this page's own do not serve for another one.
+ */
+export type Alternates<P, L extends string> = Partial<Record<L, Path | false>> | Record<L, NoLocale<P> | Path | false>;
 
 /*
  * The object and the function infer apart (T and M). Sharing one parameter works
@@ -173,8 +197,8 @@ export interface Page<K extends string, P, D, L extends string, S extends string
 	readonly route: K;
 	/** @internal */
 	readonly definition: PageDefinition<any, any, string, string, any, any>;
-	/** Type-level only: whether the page needs `.list()`. */
-	readonly dynamic: IsDynamic<ListParams<P, L>>;
+	/** Type-level only: whether the page needs `.list()`, for its parameters or for the data its `meta` reads. */
+	readonly dynamic: true extends IsDynamic<ListParams<P, L>> | Is<D> ? true : false;
 	/** The absolute URL. The canonical comes from this same function. */
 	url(...args: Args<P>): Url;
 	/** The path, for links. */
@@ -204,7 +228,7 @@ export interface Defaults {
 	type?: Shared["type"];
 }
 export interface SiteConfig<L extends string = never> extends Defaults {
-	/** Always from configuration, never from the Host header. */
+	/** Always from configuration, never from the Host header. If the site lives in a folder, include it: `https://acme.com/shop`. */
 	url: Url;
 	name: string;
 	/** Set it like your framework's own option, so every URL is the one it serves. */

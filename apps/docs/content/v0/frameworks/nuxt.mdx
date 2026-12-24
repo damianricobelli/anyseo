@@ -27,12 +27,13 @@ const { data: post } = await useAsyncData(
 	() => `post-${route.params.slug}`,
 	() => getPost(route.params.slug),
 );
+if (!post.value) throw createError({ statusCode: 404, fatal: true });
 
 blogPost.useSeo(() => ({ params: route.params, data: post.value && { post: post.value } }));
 </script>
 ```
 
-It follows the refs it reads. While `post` is empty, the head is the site's name and never `noindex`.
+It follows the refs it reads. While `post` is empty, the head is the site's name and never `noindex`. `useAsyncData` keeps the errors of `getPost` to itself, so without the `createError` a post that does not exist would answer 200.
 
 ## Sitemap
 
@@ -47,4 +48,5 @@ In [our test](/audit/), a noindex draft stayed in the sitemap of the server-rend
 ## Notes
 
 - Routes are written as Vue Router sees them: `/blog/:slug()`.
+- Nuxt SEO writes a canonical in every page, `noindex` ones included. Google obeys the `noindex`.
 - The module turns on `experimental.typedPages`, where the route types come from.

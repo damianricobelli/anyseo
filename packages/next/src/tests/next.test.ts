@@ -37,3 +37,19 @@ test("structured data cannot close its own script", () => {
 	const html = renderToStaticMarkup(post.JsonLd({ params: { slug: "a" }, data: { title: "</script><b>" } }));
 	expect(html.match(/<\/script>/g)).toHaveLength(1);
 });
+
+test("structured data reads the parameters as the page has them, encoded", () => {
+	const named = site.page(
+		"/shop/[name]" as never,
+		{
+			meta: (_: void, { params }: any) => ({
+				title: params.name,
+				description: "d",
+				schema: [product({ name: params.name, offers: { price: 1, currency: "USD" } })],
+			}),
+		} as never,
+	) as any;
+	expect(renderToStaticMarkup(named.JsonLd({ params: { name: "caf%C3%A9" } }))).toContain('"café"');
+	// Not an encoded value: it stays as it is.
+	expect(renderToStaticMarkup(named.JsonLd({ params: { name: "100%" } }))).toContain('"100%"');
+});

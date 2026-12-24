@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { App } from "@anyseo/core";
 import { type EmitOptions, emit } from "@anyseo/core/node";
 import { type Plugin, type ResolvedConfig, runnerImport } from "vite";
@@ -14,24 +15,29 @@ export interface Options extends EmitOptions {
  */
 export default function anyseo({ app: file = "./src/seo.server.ts", html = true }: Options = {}): Plugin {
 	let config: ResolvedConfig;
+	let failed = false;
 	return {
 		name: "anyseo",
 		apply: "build",
 		configResolved(resolved) {
 			config = resolved;
 		},
+		buildEnd(error) {
+			failed = !!error;
+		},
 		closeBundle: {
 			order: "post",
 			sequential: true,
 			async handler() {
-				if (config.build.ssr) return;
+				// After a failed build there is nothing to write, and an error here would hide the real one.
+				if (failed || config.build.ssr) return;
 				const { module } = await runnerImport<{ app: App }>(file, {
 					root: config.root,
 					resolve: { alias: config.resolve.alias },
 					mode: config.mode,
 				});
 				if (!module.app) throw new Error(`[anyseo] ${file} does not export "app".`);
-				const files = await emit(module.app, new URL(`${config.build.outDir}/`, `file://${config.root}/`).pathname, {
+				const files = await emit(module.app, resolve(config.root, config.build.outDir), {
 					html,
 				});
 				config.logger.info(

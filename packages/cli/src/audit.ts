@@ -4,7 +4,10 @@ import { RULES, type RuleName, type Severity } from "./rules";
 
 export interface Found {
 	path: string;
+	/** 0 when it did not answer. */
 	status: number;
+	/** The page with the first link to it. */
+	from?: string;
 	/** Where it redirects, as a path when it is the same site. */
 	redirect?: string;
 	head?: Head;
@@ -20,6 +23,10 @@ export interface Snapshot {
 	/** hreflang the sitemap declares, by path. */
 	languages?: Record<string, Record<string, string>>;
 	robots?: { allow: string[]; disallow: string[] };
+	/** Listed and not read, because of `max`. */
+	skipped?: string[];
+	/** Where it was read from. Absent for a folder. */
+	origin?: string;
 	/** A folder only has what was prerendered: a page that is not there may still exist. */
 	partial: boolean;
 }
@@ -42,28 +49,60 @@ export interface Report {
 	errors: number;
 	warnings: number;
 	issues: Issue[];
+	/** Pages of the sitemap that were not read. Raise `max` to cover them. */
+	skipped?: number;
 }
 
 export const clean = (path: string) => (path.length > 1 ? path.replace(/\/+$/, "") || "/" : path);
+/** The path of an address, or the address itself when it is not one, so it never matches a page. */
 export const toPath = (url: string) => {
+	if (!URL.canParse(url, "https://site.invalid")) return url;
 	const { pathname, search } = new URL(url, "https://site.invalid");
 	return clean(pathname) + search;
 };
-export const isNoIndex = (page: Found) =>
-	/\b(noindex|none)\b/.test([...(page.head?.robots ?? []), page.header ?? ""].join(","));
+export const hostOf = (url?: string) => (url && URL.canParse(url) ? new URL(url).host : undefined);
 
-export function audit({ pages: found, sitemap, written = {}, languages = {}, robots, partial }: Snapshot): Report {
+const WITH_VALUE = /^(max-snippet|max-image-preview|max-video-preview|unavailable_after)$/;
+/** `X-Robots-Tag: otherbot: noindex` is not for search engines. */
+const hides = (value: string) => {
+	let applies = true;
+	return value.split(",").some((part) => {
+		const [, agent, rest] = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(part) ?? [];
+		const named = agent && !WITH_VALUE.test(agent);
+		if (named) applies = agent === "googlebot";
+		return applies && /^(noindex|none)$/.test((named ? (rest ?? "") : part).trim());
+	});
+};
+export const noIndexFrom = (page: Found) =>
+	page.head?.robots.some(hides) ? "meta robots" : hides(page.header ?? "") ? "X-Robots-Tag header" : undefined;
+export const isNoIndex = (page: Found) => !!noIndexFrom(page);
+/** Something to read: an HTML page that answered. */
+export const isPage = (page: Found) => page.status === 200 && !!page.head && !page.redirect;
+/** A page may ask who is reading. That is not a broken link. */
+const isBroken = (status: number) => status === 0 || (status >= 400 && ![401, 403, 405, 429].includes(status));
+
+export function audit(snapshot: Snapshot): Report {
+	const { pages: found, sitemap, written = {}, languages = {}, robots, partial, origin } = snapshot;
+	const skipped = new Set(snapshot.skipped);
 	const issues: Issue[] = [];
 	const add = (rule: RuleName, path: string, evidence?: Issue["evidence"]) => {
 		const { code, severity, message, fix } = RULES[rule];
 		issues.push({ code, rule, severity, path, message, fix, ...(evidence && { evidence }) });
 	};
-	const blocked = (path: string) => !!robots && !!blockedBy(path, robots as never);
+	// As the site writes it: "Disallow: /admin/" blocks /admin/ and not /admin.
+	const blocked = (path: string) => !!robots && !!blockedBy(written[path] ?? path, robots as never);
 	// No crawler opens a blocked page, so what it says does not matter.
 	const pages = found.filter((page) => !blocked(page.path));
 	const byPath = new Map(pages.map((page) => [page.path, page]));
 	const listed = sitemap && new Set(sitemap);
 	const titles = new Map<string, string[]>();
+	const translations = new Map<string, Set<string>>();
+	const canonicalHosts = pages.flatMap((page) => hostOf(page.head?.canonicals[0]) ?? []);
+	const count = (host: string) => canonicalHosts.filter((other) => other === host).length;
+	// The site's own host is the one most pages name. A local copy names the public one, so its address says nothing.
+	const host = [...new Set(canonicalHosts)].sort((a, b) => count(b) - count(a))[0];
+	const local = (name?: string) => /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(name ?? "");
+	const live = !!origin && !local(hostOf(origin));
 
 	for (const page of pages) {
 		if (page.status !== 200 || page.redirect || !page.head) continue;
@@ -97,17 +136,27 @@ export function audit({ pages: found, sitemap, written = {}, languages = {}, rob
 		if (listed && self && !listed.has(path)) add("missing-from-sitemap", path);
 		if (!self) {
 			const target = byPath.get(toPath(canonical));
+			const valid = URL.canParse(canonical, "https://site.invalid");
 			const sameSite =
-				!head.social["og:url"] ||
-				new URL(canonical, "https://site.invalid").host === new URL(head.social["og:url"], "https://site.invalid").host;
-			if (target ? target.redirect || target.status !== 200 || isNoIndex(target) : sameSite && !partial)
+				!head.social["og:url"] || !hostOf(canonical) || hostOf(canonical) === hostOf(head.social["og:url"]);
+			const lost = sameSite && !partial && !skipped.has(toPath(canonical));
+			if (!valid || (target ? target.redirect || target.status !== 200 || isNoIndex(target) : lost))
 				add("bad-canonical", path, { canonical });
+		} else if (hostOf(canonical) && (hostOf(canonical) !== host || (live && local(hostOf(canonical))))) {
+			add("bad-canonical", path, { canonical, host: live && local(host) ? hostOf(origin) : host });
 		}
-		const exact = canonical && new URL(canonical, "https://site.invalid").pathname;
+		const exact =
+			canonical && URL.canParse(canonical, "https://site.invalid")
+				? new URL(canonical, "https://site.invalid").pathname
+				: undefined;
 		if (self && exact && written[path] && written[path] !== exact)
 			add("sitemap-not-canonical", path, { sitemap: written[path], canonical: exact });
 		if (title && self) titles.set(title, [...(titles.get(title) ?? []), path]);
+		const versions = Object.values({ ...languages[path], ...head.languages }).map(toPath);
+		translations.set(path, new Set(versions));
 		for (const [lang, href] of Object.entries({ ...languages[path], ...head.languages })) {
+			if (!URL.canParse(href, "https://site.invalid"))
+				add("not-reciprocal", path, { language: lang, translation: href });
 			const other = byPath.get(toPath(href));
 			if (lang === "x-default" || !other?.head || other.path === path) continue;
 			const back = Object.values({ ...languages[other.path], ...other.head.languages }).map(toPath);
@@ -115,14 +164,20 @@ export function audit({ pages: found, sitemap, written = {}, languages = {}, rob
 		}
 	}
 	for (const [title, paths] of titles)
-		if (paths.length > 1)
-			for (const path of paths)
-				add("duplicate-title", path, { title, others: paths.filter((other) => other !== path) });
+		for (const path of paths) {
+			// A brand or "Blog" reads the same in several languages.
+			const others = paths.filter((other) => other !== path && !translations.get(path)?.has(other));
+			if (others.length) add("duplicate-title", path, { title, others });
+		}
+	if (!partial)
+		for (const { path, status, from } of pages)
+			if (isBroken(status) && !listed?.has(path) && from) add("broken-link", path, { status, from });
 
 	if (!sitemap) add("no-sitemap", "/");
 	for (const path of listed ?? []) {
 		const page = byPath.get(path);
 		if (blocked(path)) add("blocked-in-sitemap", path);
+		else if (!page && skipped.has(path)) continue;
 		else if (!page) add(partial ? "not-in-build" : "broken-in-sitemap", path);
 		else if (page.redirect) add("redirect-in-sitemap", path, { to: page.redirect });
 		else if (page.status !== 200) add("broken-in-sitemap", path, { status: page.status });
@@ -135,9 +190,10 @@ export function audit({ pages: found, sitemap, written = {}, languages = {}, rob
 	const errors = issues.filter((issue) => issue.severity === "error").length;
 	return {
 		ok: !errors,
-		pages: pages.filter((page) => page.head && !page.redirect).length,
+		pages: pages.filter(isPage).length,
 		errors,
 		warnings: issues.length - errors,
 		issues,
+		...(skipped.size && { skipped: skipped.size }),
 	};
 }

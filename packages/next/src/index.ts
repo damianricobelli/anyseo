@@ -75,6 +75,20 @@ export function toMetadata(head: Resolved): Metadata {
 	};
 }
 
+/** Next gives a page its parameters as the URL has them, and `generateMetadata` already decoded. */
+const decoded = (params: unknown) => {
+	const one = (value: unknown): unknown => {
+		if (Array.isArray(value)) return value.map(one);
+		if (typeof value !== "string") return value;
+		try {
+			return decodeURIComponent(value);
+		} catch {
+			return value;
+		}
+	};
+	return params && Object.fromEntries(Object.entries(params).map(([key, value]) => [key, one(value)]));
+};
+
 export function defineSite<const L extends string = never>(config: SiteConfig<L>): Site<Routes, L, Native> {
 	return createSite<Routes, L, Native>(config, (page: AnyPage) => ({
 		metadata: (load?: (params: unknown) => unknown) => async (props: Partial<Props<unknown>>) => {
@@ -87,7 +101,7 @@ export function defineSite<const L extends string = never>(config: SiteConfig<L>
 			createElement(
 				Fragment,
 				null,
-				...page.resolve(props).tags.flatMap((tag) =>
+				...page.resolve({ ...props, params: decoded(props.params) }).tags.flatMap((tag) =>
 					tag.tag === "jsonld"
 						? [
 								createElement("script", {

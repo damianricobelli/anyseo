@@ -19,7 +19,7 @@ npx @anyseo/cli init
 ---
 import { blogPost } from "../../seo";
 
-const { slug } = Astro.params;
+const slug = Astro.params.slug!;
 const post = await getPost(slug);
 ---
 <html lang="en">

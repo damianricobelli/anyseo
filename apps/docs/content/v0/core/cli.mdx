@@ -16,7 +16,7 @@ npx @anyseo/cli check dist                   # a folder
 npx @anyseo/cli check https://acme.com       # a running site
 ```
 
-It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`.
+It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`: it says how many pages of the sitemap it left out.
 
 A folder only shows what was prerendered. Pages that the server renders appear as [SEO016](/docs/errors/#seo016), so check the running site to cover them.
 
@@ -24,7 +24,7 @@ A folder only shows what was prerendered. Pages that the server renders appear a
 | --- | --- |
 | 0 | No errors |
 | 1 | There are errors, or warnings with `--strict` |
-| 2 | It could not run |
+| 2 | It could not check: the site is down, it redirects to another one, or the folder has no HTML |
 
 ## diff
 
@@ -38,7 +38,7 @@ Run it before you publish. It reads the site that is live, looks for each of its
 
 - [SEO201](/docs/errors/#seo201): the page is gone and nothing redirects it.
 - [SEO202](/docs/errors/#seo202): it now has a `noindex`, or robots.txt blocks it.
-- [SEO203](/docs/errors/#seo203): its canonical now names another page.
+- [SEO203](/docs/errors/#seo203): its canonical now names another page or another host.
 
 It warns when a page leaves the sitemap, loses structured data or a translation, or redirects to the home page. Titles and descriptions that changed are listed for you to read, and are never an error.
 
@@ -92,4 +92,4 @@ npx @anyseo/cli mcp
 - run: npx @anyseo/cli diff https://acme.com
 ```
 
-Every command takes `--json` and `--root`.
+Every command takes `--json` and `--root`. With `--json`, a run that could not check prints `{ "error": "…" }`.

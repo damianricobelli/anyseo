@@ -1,4 +1,4 @@
-import { DOCUMENT, effect, inject } from "@angular/core";
+import { DestroyRef, DOCUMENT, effect, inject } from "@angular/core";
 import { Meta, Title } from "@angular/platform-browser";
 import {
 	type AnyPage,
@@ -60,6 +60,7 @@ export function write(document: Document, title: Title, meta: Meta, head: Resolv
 	title.setTitle(head.title);
 	const { head: root } = document;
 	for (const old of Array.from(root.querySelectorAll(`[${MARK}]`))) old.remove();
+	const written: Element[] = [];
 	// The template may hold defaults for the same tags: one page, one description.
 	for (const tag of head.tags) {
 		if (tag.tag === "title") continue;
@@ -73,8 +74,9 @@ export function write(document: Document, title: Title, meta: Meta, head: Resolv
 			for (const [name, content] of Object.entries(tag.attrs)) element.setAttribute(name, content);
 		}
 		element.setAttribute(MARK, "");
-		root.appendChild(element);
+		written.push(root.appendChild(element));
 	}
+	return written;
 }
 
 export function defineSite<const L extends string = never>(config: SiteConfig<L>): Site<RouteMap, L, Native> {
@@ -83,7 +85,17 @@ export function defineSite<const L extends string = never>(config: SiteConfig<L>
 			const document = inject(DOCUMENT);
 			const title = inject(Title);
 			const meta = inject(Meta);
-			effect(() => write(document, title, meta, resolveOr(page, source(), config.name)));
+			let head: Resolved | undefined;
+			let written: Element[] = [];
+			effect(() => {
+				head = resolveOr(page, source(), config.name);
+				written = write(document, title, meta, head);
+			});
+			// The next page may have no SEO of its own, and must not keep this one's canonical or noindex.
+			inject(DestroyRef).onDestroy(() => {
+				for (const element of written) element.remove();
+				if (head && title.getTitle() === head.title) title.setTitle(config.name);
+			});
 		},
 	}));
 }

@@ -21,7 +21,7 @@ const scripts = $derived(
 <svelte:head>
 	<title>{head.title}</title>
 	{#each head.tags as tag, index (index)}
-		{#if tag.tag === "meta"}<meta {...tag.attrs} />{:else if tag.tag === "link"}<link {...tag.attrs} />{/if}
+		{#if tag.tag === "meta"}<meta {...tag.attrs} />{:else if tag.tag === "link"}<link rel={tag.attrs.rel} href={tag.attrs.href} hreflang={tag.attrs.hreflang} />{/if}
 	{/each}
 	{@html scripts}
 </svelte:head>

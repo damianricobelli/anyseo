@@ -49,5 +49,6 @@ Next types your `Metadata` object, but no page has to have one, and `sitemap.ts`
 ## Notes
 
 - Typecheck with `next typegen && tsc --noEmit`, so the routes are up to date.
+- With `cacheComponents: true`, leave `export const dynamic` out of the sitemap and robots.txt routes: Next prerenders them by itself.
 - With `trailingSlash: true` in `next.config`, set it in `defineSite` too.
 - Reading `searchParams` makes a page dynamic. anyseo reads them only if the page declares `search`.

@@ -10,7 +10,7 @@ export const CHAIR: Record<FrameworkId, { seo: string; file: string; code: strin
 
 export const generateMetadata = chair.metadata();
 
-export default async function Page({ params }) {
+export default async function Page({ params }: PageProps<"/[locale]/chair">) {
   return (
     <>
       <chair.JsonLd params={await params} />
@@ -72,8 +72,9 @@ export default function Page() {
 		file: "src/pages/[locale]/chair.astro",
 		code: `---
 import Layout from "../../Layout.astro";
-import { chair } from "../../seo";
+import { chair, site } from "../../seo";
 
+export const getStaticPaths = () => site.config.locales!.map((locale) => ({ params: { locale } }));
 const { locale } = Astro.params;
 ---
 <Layout head={chair.head({ params: { locale } })}>

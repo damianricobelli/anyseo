@@ -45,12 +45,14 @@ const TOOLS = [
 	},
 ];
 
+/** The revisions these messages follow. */
+const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 type Request = { id?: string | number; method: string; params?: any };
 
 export async function handle({ method, params }: Request, root: string, version: string): Promise<unknown> {
 	if (method === "initialize") {
 		return {
-			protocolVersion: params?.protocolVersion ?? "2025-06-18",
+			protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[1],
 			capabilities: { tools: {} },
 			serverInfo: { name: "anyseo", version },
 		};
@@ -60,6 +62,8 @@ export async function handle({ method, params }: Request, root: string, version:
 	if (method === "tools/call") {
 		const { name, arguments: input = {} } = params ?? {};
 		try {
+			const missing = { diff: "before", explain: "page" }[String(name)];
+			if (missing && typeof input?.[missing] !== "string") throw new Error(`${name} needs "${missing}", as text.`);
 			const value =
 				name === "check"
 					? await check({ root, target: input.target })
@@ -87,6 +91,10 @@ export async function serve(root: string, version: string) {
 			request = JSON.parse(line);
 		} catch {
 			send({ id: null, error: { code: -32700, message: "Not valid JSON" } });
+			continue;
+		}
+		if (!request || typeof request !== "object" || Array.isArray(request)) {
+			send({ id: null, error: { code: -32600, message: "Not a request" } });
 			continue;
 		}
 		if (request.id === undefined) continue;

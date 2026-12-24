@@ -1,5 +1,5 @@
 import { blockedBy } from "@anyseo/core/check";
-import { type Found, type Issue, isNoIndex, type Snapshot, toPath } from "./audit";
+import { type Found, hostOf, type Issue, isNoIndex, isPage, type Snapshot, toPath } from "./audit";
 import { DIFF_RULES, type DiffRuleName } from "./rules";
 
 export interface Change {
@@ -46,9 +46,9 @@ const types = (page: Found) => {
 	return found;
 };
 
-function look({ pages, sitemap, languages = {}, robots }: Snapshot) {
+function look({ pages, sitemap, written = {}, languages = {}, robots }: Snapshot) {
 	const byPath = new Map(pages.map((page) => [page.path, page]));
-	const isBlocked = (path: string) => !!robots && !!blockedBy(path, robots as never);
+	const isBlocked = (path: string) => !!robots && !!blockedBy(written[path] ?? path, robots as never);
 	const canonical = (page: Found) => {
 		const [href] = page.head?.canonicals ?? [];
 		return href ? toPath(href) : page.path;
@@ -62,12 +62,7 @@ function look({ pages, sitemap, languages = {}, robots }: Snapshot) {
 			Object.keys({ ...languages[page.path], ...page.head?.languages }).filter((lang) => lang !== "x-default"),
 		/** Search can show it under its own address. */
 		isPublic: (page: Found) =>
-			page.status === 200 &&
-			!page.redirect &&
-			!!page.head &&
-			!isNoIndex(page) &&
-			!isBlocked(page.path) &&
-			canonical(page) === page.path,
+			isPage(page) && !isNoIndex(page) && !isBlocked(page.path) && canonical(page) === page.path,
 	};
 }
 
@@ -104,6 +99,8 @@ export function compare(before: Snapshot, after: Snapshot, allow: readonly strin
 			const unknown = !last && (/^https?:/.test(to) || after.partial);
 			if (!unknown && (!last || last.redirect || last.status !== 200)) add("lost-page", { redirect: to });
 			else if (last?.path === "/") add("redirect-to-home");
+			else if (last && (isNoIndex(last) || now.isBlocked(last.path)))
+				add("now-hidden", { redirect: to, by: isNoIndex(last) ? "noindex" : "robots.txt" });
 			continue;
 		}
 		if (next.status !== 200 || !next.head) {
@@ -114,7 +111,11 @@ export function compare(before: Snapshot, after: Snapshot, allow: readonly strin
 			add("now-hidden", { by: isNoIndex(next) ? "noindex" : "robots.txt" });
 			continue;
 		}
-		if (now.canonical(next) !== path) {
+		// A preview may name its own address. Any other host takes the page away from the site.
+		const host = hostOf(next.head.canonicals[0]);
+		const was = hostOf(page.head?.canonicals[0]);
+		const moved = !!host && !!was && host !== was && host !== hostOf(after.origin);
+		if (moved || now.canonical(next) !== path) {
 			add("canonical-moved", { canonical: next.head.canonicals[0] });
 			continue;
 		}

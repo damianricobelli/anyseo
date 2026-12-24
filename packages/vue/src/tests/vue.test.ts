@@ -33,3 +33,18 @@ test("follows the data, and turns off any other title template", () => {
 test("structured data", () => {
 	expect(toUnhead(post.resolve({ params: { slug: "a" }, data: { title: "A" } })).script).toHaveLength(1);
 });
+
+test("a page on its way out keeps its head when the route already has other parameters", () => {
+	let read = () => ({}) as ReturnType<typeof toUnhead>;
+	const other = bind<any>((input) => (read = input))({ url: "https://acme.com", name: "Acme" });
+	const route: { params: object } = { params: {} };
+	(other.page("/blog/:slug", { meta: { title: "A", description: "d" } }) as any).useSeo(() => ({
+		params: route.params,
+	}));
+	// A mistake in the page itself is still an error.
+	expect(read).toThrow("SEO101");
+	route.params = { slug: "a" };
+	const head = read();
+	route.params = {};
+	expect(read()).toBe(head);
+});

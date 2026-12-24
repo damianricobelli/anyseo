@@ -21,6 +21,15 @@ export const bind =
 	<const L extends string = never>(config: SiteConfig<L>): Site<R, L, Native> =>
 		createSite<R, L, Native>(config, (page: AnyPage) => ({
 			useSeo: (source: () => object = () => ({})) => {
-				use(() => toUnhead(resolveOr(page, source(), config.name)));
+				let last: ReturnType<typeof toUnhead> | undefined;
+				use(() => {
+					try {
+						last = toUnhead(resolveOr(page, source(), config.name));
+					} catch (error) {
+						// On the way out the route already has the next page's parameters: this one's head stays as it was.
+						if (!last || !String(error).includes("SEO101")) throw error;
+					}
+					return last;
+				});
 			},
 		}));

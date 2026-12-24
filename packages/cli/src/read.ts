@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import { type Found, type Snapshot, toPath } from "./audit";
+import { gunzipSync } from "node:zlib";
+import { type Found, isPage, type Snapshot, toPath } from "./audit";
 import { readHead } from "./html";
 
 /** Where each framework leaves its HTML, most specific first. */
@@ -32,25 +33,46 @@ export function findOutput(root: string): string {
 	return join(root, found);
 }
 
-export function readSitemap(xml: string) {
+/** For servers that send each visitor to the same site under another address: with www, or over https. */
+const bare = (host: string) => host.replace(/^www\./, "");
+/** Files that are never a page. The rest, like /about.html or /v1.10, may be one. */
+const ASSET =
+	/\.(avif|bmp|css|csv|docx?|eot|gif|gz|ico|jpe?g|js|json|map|md|mjs|mov|mp[34]|og[agv]|otf|pdf|png|pptx?|rar|rss|svg|tar|tiff?|ttf|txt|wasm|wav|webm|webmanifest|webp|woff2?|xlsx?|xml|zip)$/i;
+
+/** Nothing to check is not the same as nothing wrong. */
+export function requirePages(snapshot: Snapshot, where: string) {
+	if (snapshot.pages.some(isPage) || (snapshot.partial && snapshot.sitemap?.length)) return snapshot;
+	const statuses = [...new Set(snapshot.pages.map((page) => page.status || "no answer"))].join(", ");
+	throw new Error(
+		snapshot.partial
+			? `${where} has no HTML. If the server renders the site, pass the URL of the running site.`
+			: `${where} did not answer with any page${statuses ? ` (${statuses})` : ""}.`,
+	);
+}
+
+export function readSitemap(source: string) {
+	const xml = source.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
+		text.replace(/&(?!amp;)/g, "&amp;").replace(/</g, "&lt;"),
+	);
 	const urls: string[] = [];
 	const written: Record<string, string> = {};
 	const languages: Record<string, Record<string, string>> = {};
-	for (const [, body = ""] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
-		const loc = /<loc>\s*([^<]+?)\s*<\/loc>/.exec(body)?.[1];
+	for (const [, body = ""] of xml.matchAll(/<url(?:\s[^>]*)?>([\s\S]*?)<\/url>/g)) {
+		const loc = /<loc(?:\s[^>]*)?>\s*([^<]+?)\s*<\/loc>/.exec(body)?.[1];
 		if (!loc) continue;
 		const path = toPath(decode(loc));
 		urls.push(path);
-		written[path] = new URL(decode(loc), "https://site.invalid").pathname;
+		if (URL.canParse(decode(loc), "https://site.invalid"))
+			written[path] = new URL(decode(loc), "https://site.invalid").pathname;
 		const links = [...body.matchAll(/<xhtml:link\b([^>]*)>/g)].flatMap(([, attrs = ""]) => {
-			const lang = /hreflang="([^"]+)"/.exec(attrs)?.[1];
-			const href = /href="([^"]+)"/.exec(attrs)?.[1];
+			const lang = /hreflang=["']([^"']+)["']/.exec(attrs)?.[1];
+			const href = /\shref=["']([^"']+)["']/.exec(attrs)?.[1];
 			return lang && href ? [[lang.toLowerCase(), decode(href)] as const] : [];
 		});
 		if (links.length) languages[path] = Object.fromEntries(links);
 	}
-	const nested = [...xml.matchAll(/<sitemap>[\s\S]*?<loc>\s*([^<]+?)\s*<\/loc>/g)].map((match) =>
-		decode(match[1] as string),
+	const nested = [...xml.matchAll(/<sitemap(?:\s[^>]*)?>[\s\S]*?<loc(?:\s[^>]*)?>\s*([^<]+?)\s*<\/loc>/g)].map(
+		(match) => decode(match[1] as string),
 	);
 	return { urls, written, languages, nested };
 }
@@ -114,12 +136,35 @@ export async function readFolder(directory: string): Promise<Snapshot> {
 	};
 }
 
-export async function readSite(base: string, max = 500, also: readonly string[] = []): Promise<Snapshot> {
-	const { origin } = new URL(base);
-	const load = async (path: string) => {
-		const response = await fetch(new URL(path, origin), { redirect: "manual", signal: AbortSignal.timeout(15_000) });
-		return { response, body: await response.text() };
+/** `live` has the origins of the site this one replaces: a redirect to them stays inside the site. */
+export async function readSite(
+	base: string,
+	max = 500,
+	also: readonly string[] = [],
+	live: readonly (string | undefined)[] = [],
+): Promise<Snapshot> {
+	if (!URL.canParse(base)) throw new Error(`${base} is not a URL.`);
+	let { origin } = new URL(base);
+	const read = async (url: URL | string) => {
+		const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
+		const bytes = Buffer.from(await response.arrayBuffer());
+		// A sitemap.xml.gz arrives compressed.
+		const body = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
+		return { response, body: body.toString("utf8") };
 	};
+	const load = (path: string) => read(new URL(path, origin));
+	for (let hop = 0; hop < 3; hop++) {
+		const { response } = await load("/").catch((error: Error) => {
+			throw new Error(`${origin} does not answer: ${error.cause ?? error.message}`);
+		});
+		const to = response.headers.get("location");
+		if (response.status < 300 || response.status > 399 || !to || !URL.canParse(to, origin)) break;
+		const next = new URL(to, origin);
+		if (next.origin === origin) break;
+		if (bare(next.hostname) !== bare(new URL(origin).hostname))
+			throw new Error(`${origin} sends its visitors to ${next.origin}. Pass that address instead.`);
+		origin = next.origin;
+	}
 	let first: Awaited<ReturnType<typeof load>>;
 	try {
 		first = await load("/robots.txt");
@@ -138,7 +183,9 @@ export async function readSite(base: string, max = 500, also: readonly string[] 
 	const maps = declared.length ? [...new Set(declared)] : ["/sitemap.xml", "/sitemap-index.xml"];
 	let found = false;
 	for (const path of maps) {
-		let { response, body } = await load(path);
+		const answer = await load(path).catch(() => undefined);
+		if (!answer) continue;
+		let { response, body } = answer;
 		const to = response.headers.get("location");
 		if (to && response.status >= 300) ({ response, body } = await load(toPath(to)));
 		if (!response.ok || !/<(urlset|sitemapindex)/.test(body)) continue;
@@ -153,16 +200,30 @@ export async function readSite(base: string, max = 500, also: readonly string[] 
 	// Each page is asked for as the site writes it: some servers only answer with, or without, the final slash.
 	const address: Record<string, string> = { ...written };
 	for (const href of also) address[toPath(href)] = href;
-	const seen = new Set<string>(["/", ...sitemap, ...also.map(toPath)]);
-	const queue = [...seen];
+	const all = [...new Set<string>(["/", ...also.map(toPath), ...sitemap])];
+	const limit = Math.max(max, also.length + 1);
+	const seen = new Set(all);
+	const queue = all.slice(0, limit);
+	const skipped = all.slice(limit);
+	const from: Record<string, string> = {};
 	const pages: Found[] = [];
 	const visit = async (path: string) => {
+		try {
+			await open(path);
+		} catch {
+			// One page that hangs says nothing about the others.
+			pages.push({ path, status: 0 });
+		}
+		const last = pages.find((page) => page.path === path);
+		if (last && from[path]) last.from = from[path];
+	};
+	const open = async (path: string) => {
 		const { response, body } = await load(address[path] ?? path);
 		const to = response.headers.get("location");
 		if (response.status >= 300 && response.status < 400 && to) {
 			const target = new URL(to, new URL(path, origin));
 			// A slash added or removed is the same page to us.
-			const next = target.origin === origin ? toPath(target.href) : target.href;
+			const next = target.origin === origin || live.includes(target.origin) ? toPath(target.href) : target.href;
 			if (next !== path) {
 				pages.push({ path, status: response.status, redirect: next });
 				// To compare two sites, where a page went matters as much as that it moved.
@@ -177,8 +238,8 @@ export async function readSite(base: string, max = 500, also: readonly string[] 
 		pages.push(page(path, response, body));
 	};
 	const follow = async (path: string, target: URL) => {
-		const response = await fetch(target, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
-		return page(path, response, await response.text());
+		const { response, body } = await read(target);
+		return page(path, response, body);
 	};
 	const page = (path: string, response: Response, body: string): Found => {
 		if (!/html/.test(response.headers.get("content-type") ?? "")) return { path, status: response.status };
@@ -187,8 +248,9 @@ export async function readSite(base: string, max = 500, also: readonly string[] 
 			if (!URL.canParse(href, new URL(path, origin))) continue;
 			const url = new URL(href, new URL(path, origin));
 			const next = clean(url);
-			if (url.origin !== origin || seen.has(next) || seen.size >= max || /\.\w{2,5}$/.test(url.pathname)) continue;
+			if (url.origin !== origin || seen.has(next) || seen.size >= limit || ASSET.test(url.pathname)) continue;
 			seen.add(next);
+			from[next] = path;
 			address[next] ??= url.pathname;
 			queue.push(next);
 		}
@@ -207,6 +269,8 @@ export async function readSite(base: string, max = 500, also: readonly string[] 
 	return {
 		pages,
 		partial: false,
+		origin,
+		...(skipped.length && { skipped }),
 		...(found && { sitemap: [...sitemap], languages, written }),
 		...(robots && { robots }),
 	};

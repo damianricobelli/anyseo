@@ -12,7 +12,9 @@ export type Code =
 	| "SEO103" // a listed page is blocked by robots.txt
 	| "SEO104" // a dynamic page has no .list()
 	| "SEO105" // a listed entry needs data to know whether it is indexable
-	| "SEO106"; // the site URL is not absolute
+	| "SEO106" // the site URL is not absolute
+	| "SEO107" // alternates leave a language out
+	| "SEO108"; // lastmod is not a date
 
 export function development(): boolean {
 	try {

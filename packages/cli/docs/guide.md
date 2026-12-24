@@ -60,8 +60,10 @@ export const guide = site.page("/[locale]/guide", {
 When the address changes between languages, or a translation is missing:
 
 ```ts
-alternates: ({ post }: { post: Post }) => ({ es: post.slugEs ? { slug: post.slugEs } : false }),
+alternates: ({ post }: { post: Post }) => ({ en: { slug: post.slug }, es: post.slugEs ? { slug: post.slugEs } : false }),
 ```
+
+Write every language there. `false` means that the translation does not exist.
 
 ## Structured data
 

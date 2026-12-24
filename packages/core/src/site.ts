@@ -1,6 +1,6 @@
 import { createApp, LOCALE_KEYS } from "./app";
 import { fail } from "./dev";
-import { build, hasKey, withLocale } from "./path";
+import { build, hasKey, under, withLocale } from "./path";
 import type { AnyPage, Defaults, LooseMeta, Meta, Native, Path, Resolved, Site, SiteConfig, Tag, Url } from "./types";
 
 type Loose = Record<string, any>;
@@ -33,7 +33,9 @@ function tagsOf(head: Omit<Resolved, "tags">, meta: Meta, config: SiteConfig<str
 	}
 	name("twitter:card", head.image ? "summary_large_image" : "summary");
 	name("twitter:site", config.twitter);
-	for (const [key, content] of Object.entries(meta.other ?? {})) name(key, content);
+	// Open Graph and its types go in `property`. Everything else, in `name`.
+	for (const [key, content] of Object.entries(meta.other ?? {}))
+		(/^(og|fb|article|book|profile|product|video|music):/.test(key) ? property : name)(key, content);
 	for (const node of meta.schema ?? [])
 		tags.push({ tag: "jsonld", json: { "@context": "https://schema.org", ...node } });
 	return tags;
@@ -49,11 +51,12 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 ): Site<R, L, N> {
 	const site = config as unknown as SiteConfig<string>;
 	if (!URL.canParse(site.url)) fail("SEO106", `The site url "${site.url}" is not absolute.`);
-	const absolute = (path: string) => new URL(path, site.url).href as Url;
+	const absolute = (path: string) => (/^https?:/.test(path) ? path : under(site.url, path)) as Url;
 	const slash = (path: string) => (site.trailingSlash && !/\/$|\.\w+$/.test(path) ? `${path}/` : path);
 
 	function page(route: string, definition: Loose): AnyPage {
-		const localeKey = site.locales?.length ? hasKey(route, LOCALE_KEYS) : undefined;
+		const locales = site.locales ?? [];
+		const localeKey = locales.length ? hasKey(route, LOCALE_KEYS) : undefined;
 		const path = (params?: Loose) => slash(build(route, params)) as Path;
 		const url = (params?: Loose) => absolute(path(params));
 		const self: AnyPage & { list: unknown } = {
@@ -64,7 +67,6 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 			list: (entries: unknown) => ({ route, listed: true, page: self, entries }),
 			resolve(input: Loose = {}) {
 				const params = input.params ?? {};
-				const locale: string | undefined = localeKey ? (params[localeKey] ?? site.defaultLocale) : site.defaultLocale;
 				const address = new URL(url(params));
 				const search: Record<string, string> = {};
 				for (const key of definition.search ?? []) {
@@ -74,31 +76,47 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 					address.searchParams.set(key, String(value));
 				}
 				const own = address.href as Url;
+				const find = (locale?: string): Loose | undefined =>
+					typeof definition.alternates === "function"
+						? definition.alternates(input.data, { params, url: own, locale, search })
+						: definition.alternates;
+				let locale: string | undefined = (localeKey && params[localeKey]) ?? site.defaultLocale;
+				const others = find(locale);
+				// With a route per language, the page speaks the one whose path is its own.
+				if (!localeKey && others)
+					locale =
+						locales.find((lang) => typeof others[lang] === "string" && absolute(slash(others[lang])) === url(params)) ??
+						locale;
 				const context = { params, url: own, locale, search };
 				const meta = (typeof definition.meta === "function"
 					? definition.meta(input.data, context)
 					: definition.meta) as LooseMeta as Meta;
 				const indexable = meta.index !== false && site.indexable !== false;
 				const heading = typeof meta.title === "string" ? meta.title : meta.title.absolute;
-				const canonical = meta.index === false ? undefined : (meta.canonical ?? own);
+				const main =
+					meta.canonical && URL.canParse(meta.canonical) ? (new URL(meta.canonical).href as Url) : meta.canonical;
+				const canonical = indexable ? (main ?? own) : undefined;
 				const image = meta.image ?? site.image;
 
 				const languages: Record<string, string> = {};
-				const others =
-					typeof definition.alternates === "function"
-						? definition.alternates(input.data, context)
-						: definition.alternates;
-				if (indexable && canonical === own && site.locales?.length && (localeKey || others)) {
-					for (const lang of site.locales) {
+				if (indexable && canonical === own && locales.length && (localeKey || others)) {
+					// Parameters for one language and nothing for another would give it the address of a page that is not there.
+					const changes = localeKey && locales.some((lang) => others?.[lang] && typeof others[lang] === "object");
+					for (const lang of locales) {
 						const there = others?.[lang];
+						if (changes && there === undefined)
+							fail(
+								"SEO107",
+								`The alternates of ${route} have parameters for some languages and nothing for "${lang}".`,
+							);
 						if (lang === locale) languages[lang] = own;
 						else if (typeof there === "string") languages[lang] = absolute(slash(there));
 						else if (there !== false && localeKey)
 							languages[lang] = url(withLocale(route, { ...params, ...there }, localeKey, lang, site.defaultLocale));
 					}
-					const main = site.defaultLocale && languages[site.defaultLocale];
+					const first = site.defaultLocale && languages[site.defaultLocale];
 					if (Object.keys(languages).length < 2) for (const lang in languages) delete languages[lang];
-					else if (main) languages["x-default"] = main;
+					else if (first) languages["x-default"] = first;
 				}
 				const head = {
 					title: typeof meta.title === "string" ? (site.title?.(meta.title) ?? meta.title) : heading,

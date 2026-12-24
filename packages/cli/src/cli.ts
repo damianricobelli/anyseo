@@ -32,6 +32,12 @@ const BINDINGS = Object.keys(FRAMEWORKS);
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
 	version: string;
 };
+/** `--max` as a number of pages. */
+const limit = (value?: string) => {
+	if (value === undefined) return undefined;
+	if (!/^[1-9]\d*$/.test(value)) throw new Error(`--max is a number of pages, not "${value}".`);
+	return Number(value);
+};
 const print = (text: string) => process.stdout.write(`${text}\n`);
 
 const printIssues = (issues: readonly Issue<string>[]) => {
@@ -73,7 +79,7 @@ async function main(): Promise<number> {
 		const report = await check({
 			root,
 			target: argument ?? values.target,
-			max: values.max ? Number(values.max) : undefined,
+			max: limit(values.max),
 		});
 		const failed = !report.ok || (values.strict && report.warnings > 0);
 		if (values.json) json(report);
@@ -82,6 +88,7 @@ async function main(): Promise<number> {
 			print(
 				`${report.issues.length ? "\n" : ""}${report.pages} pages, ${report.errors} errors, ${report.warnings} warnings`,
 			);
+			if (report.skipped) print(`${report.skipped} more pages of the sitemap were not read. Read them with --max`);
 		}
 		return failed ? 1 : 0;
 	}
@@ -92,7 +99,7 @@ async function main(): Promise<number> {
 			before: argument,
 			after: second ?? values.target,
 			allow: values.allow,
-			max: values.max ? Number(values.max) : undefined,
+			max: limit(values.max),
 		});
 		if (values.json) json(result);
 		else {
@@ -154,6 +161,7 @@ async function main(): Promise<number> {
 			import("./read"),
 		]);
 		const { app } = await createJiti(`${root}/`, {
+			tsconfigPaths: true,
 			// Outside the app there is no head to write to, and Angular or Nuxt would not even load.
 			alias: Object.fromEntries(
 				BINDINGS.map((name) => [`@anyseo/${name}`, fileURLToPath(import.meta.resolve("@anyseo/core"))]),
@@ -177,9 +185,9 @@ main().then(
 		process.exitCode = code;
 	},
 	(error: Error) => {
-		process.stderr.write(
-			`${process.argv.includes("--json") ? JSON.stringify({ error: error.message }) : `anyseo: ${error.message}`}\n`,
-		);
+		// Whoever asked for JSON reads it from one place, whatever happened.
+		if (process.argv.includes("--json")) print(JSON.stringify({ error: error.message }, null, 2));
+		else process.stderr.write(`anyseo: ${error.message}\n`);
 		process.exitCode = 2;
 	},
 );

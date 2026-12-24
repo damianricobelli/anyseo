@@ -79,8 +79,8 @@ export const RULES = {
 	"bad-canonical": {
 		code: "SEO012",
 		severity: "error",
-		message: "The canonical points to a page that redirects, is missing, or is noindex.",
-		fix: "Point the canonical at the indexable version, or remove it.",
+		message: "The canonical points to a page that redirects, is missing or is noindex, or to another host.",
+		fix: "Point the canonical at the indexable version, or remove it. If the host is wrong, set url in defineSite.",
 	},
 	"invalid-structured-data": {
 		code: "SEO013",
@@ -111,6 +111,12 @@ export const RULES = {
 		severity: "warning",
 		message: "The sitemap and the canonical write this URL differently.",
 		fix: "Set trailingSlash in defineSite to what your framework does.",
+	},
+	"broken-link": {
+		code: "SEO018",
+		severity: "warning",
+		message: "The site links to a page that does not answer.",
+		fix: "Restore the page, redirect it, or remove the links to it.",
 	},
 } as const satisfies Record<string, Rule>;
 export type RuleName = keyof typeof RULES;

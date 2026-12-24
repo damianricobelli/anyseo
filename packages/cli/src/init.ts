@@ -7,22 +7,23 @@ interface Setup {
 	/** Where the shared and the server-only module go, from the project root. */
 	seo: string;
 	server: string;
-	files?: (from: { src: string }) => Record<string, string>;
+	files?: (from: { src: string; cached: boolean }) => Record<string, string>;
 	steps: string[];
 }
 const home = '{ meta: { title: "Home", description: "What this site is about" } }';
-const fetcher = (file: string) =>
-	`import { app } from "../../seo.server";\n\nexport const dynamic = "force-static";\nexport const GET = () => app.fetch("/${file}");\n`;
+/** With `cacheComponents`, Next prerenders these by itself and rejects `dynamic`. */
+const fetcher = (file: string, cached: boolean) =>
+	`import { app } from "../../seo.server";\n\n${cached ? "" : 'export const dynamic = "force-static";\n'}export const GET = () => app.fetch("/${file}");\n`;
 
 export const FRAMEWORKS = {
 	next: {
 		package: "next",
 		seo: "seo.ts",
 		server: "seo.server.ts",
-		files: ({ src }) => ({
+		files: ({ src, cached }) => ({
 			"anyseo-env.d.ts": `// Points at the types Next generates. It does not change when your routes do.\nimport type { AppRoutes, ParamMap } from "./.next/types/routes";\n\ndeclare module "@anyseo/next" {\n\tinterface Register {\n\t\troutes: Pick<ParamMap, AppRoutes>;\n\t}\n}\n`,
-			[`${src}app/sitemap.xml/route.ts`]: fetcher("sitemap.xml"),
-			[`${src}app/robots.txt/route.ts`]: fetcher("robots.txt"),
+			[`${src}app/sitemap.xml/route.ts`]: fetcher("sitemap.xml", cached),
+			[`${src}app/robots.txt/route.ts`]: fetcher("robots.txt", cached),
 		}),
 		steps: [
 			"In each page: export const generateMetadata = home.metadata()",
@@ -138,11 +139,13 @@ export function detect(dependencies: Record<string, string>): Framework[] {
 }
 
 export async function init({ root, framework, agents: withAgents, dryRun }: InitOptions) {
+	if (!existsSync(join(root, "package.json")))
+		throw new Error(`There is no package.json in ${root}. Run it in the project, or pass --root.`);
 	const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 	const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
 	const found = framework ? [framework as Framework] : detect(dependencies);
 	const name = found[0];
-	if (found.length !== 1 || !name || !(name in FRAMEWORKS)) {
+	if (found.length !== 1 || !name || !Object.hasOwn(FRAMEWORKS, name)) {
 		throw new Error(
 			`Which framework is it? ${found.length ? `Found ${found.join(", ")}.` : "None found."} Run: anyseo init --framework <${Object.keys(FRAMEWORKS).join("|")}>`,
 		);
@@ -151,11 +154,22 @@ export async function init({ root, framework, agents: withAgents, dryRun }: Init
 	const src = name === "next" && existsSync(join(root, "src/app")) ? "src/" : "";
 	const [seo, server] = [src + setup.seo, src + setup.server];
 	const from = name === "nuxt" ? "../shared/seo" : name === "svelte" ? "#lib/seo.ts" : "./seo";
+	const settings = ["ts", "js", "mjs"].map((extension) => join(root, `next.config.${extension}`)).find(existsSync);
+	const cached = name === "next" && !!settings && /cacheComponents\s*:\s*true/.test(await readFile(settings, "utf8"));
 	const files: Record<string, string> = {
 		[seo]: `import { defineSite } from "@anyseo/${name}";\n\nexport const site = defineSite({\n\turl: "https://example.com", // your production URL\n\tname: "${String(manifest.name ?? "My site").replace(/["\\\n]/g, "")}",\n});\n\nexport const home = site.page("/", ${home});\n`,
 		[server]: `// Server only: what reads your database for the sitemap goes here.\nimport { home, site } from "${from}";\n\nexport const app = site.app([home]);\n`,
-		...setup.files?.({ src }),
+		...setup.files?.({ src, cached }),
 	};
+	// Next's own files answer the same addresses, and two of them do not build.
+	const rivals =
+		name === "next"
+			? ["sitemap", "robots"].flatMap((file) =>
+					["ts", "js", file === "sitemap" ? "xml" : "txt"]
+						.map((extension) => `${src}app/${file}.${extension}`)
+						.filter((path) => existsSync(join(root, path))),
+				)
+			: [];
 	const written: string[] = [];
 	const kept: string[] = [];
 	for (const [file, content] of Object.entries(files)) {
@@ -190,6 +204,6 @@ export async function init({ root, framework, agents: withAgents, dryRun }: Init
 		written,
 		kept,
 		install: wanted.length ? `${manager} ${manager === "npm" ? "install" : "add"} ${wanted.join(" ")}` : null,
-		next: setup.steps,
+		next: [...rivals.map((file) => `Delete ${file}: the new route answers the same address`), ...setup.steps],
 	};
 }

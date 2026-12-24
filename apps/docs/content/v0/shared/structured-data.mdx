@@ -38,10 +38,12 @@ Paste your JSON-LD, or edit this one.
 | `breadcrumbs` | A list of `{ name, url }` |
 | `event` | `name`, start date and location |
 | `recipe` | `name`, `image` |
-| `jobPosting` | `title`, `description`, date, organization and location |
+| `jobPosting` | `title`, `description`, date, organization, and `address` or `remote` |
 | `localBusiness` | `name`, `address` |
 | `video` | `name`, thumbnail and upload date |
 | `softwareApplication` | `name`, `offers`, and a rating or a review |
+
+`address` takes `{ street, city, region, postalCode, country }`, and only the country is required. For a job done from anywhere, `remote: "Spain"` says where people can work from.
 
 They follow Google's documentation as of December 2026. Anything else goes through `raw({ "@type": "Organization", … })`.
 

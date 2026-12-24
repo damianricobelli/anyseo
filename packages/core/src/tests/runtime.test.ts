@@ -2,8 +2,8 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { createSite, defineSite, product, resolveOr, toHtml, toRegExp, validate } from "../index";
-import { emit } from "../node";
+import { createSite, defineSite, jobPosting, product, resolveOr, toHtml, toRegExp, validate } from "../index";
+import { emit, withHead } from "../node";
 import { build } from "../path";
 
 const site = defineSite({ url: "https://acme.com", name: "Acme", title: (page) => `${page} · Acme` });
@@ -33,12 +33,22 @@ test("reads the route syntax of every router", () => {
 		["/{-$locale}/x", { locale: "en" }, "/en/x"],
 		["/:locale?/x", {}, "/x"],
 		["/n/[id=int]", { id: 7 }, "/n/7"],
+		["/post-[id]", { id: 7 }, "/post-7"],
+		["/[a]-[b]", { a: "x", b: "y z" }, "/x-y%20z"],
+		["/p/v-:id()", { id: 7 }, "/p/v-7"],
+		["/x/{$id}.html", { id: 7 }, "/x/7.html"],
+		["/p/:post-id", { "post-id": 7 }, "/p/7"],
+		["/files/*", {}, "/files"],
+		["/files/$", { _splat: "" }, "/files"],
+		["/files/[...path]", { path: undefined }, "/files"],
 	];
 	for (const [route, params, path] of cases) {
 		expect(build(route, params), route).toBe(path);
 		expect(toRegExp(route).test(path), `${route} matches ${path}`).toBe(true);
 	}
 	expect(() => build("/blog/[slug]", {})).toThrow("SEO101");
+	expect(() => build("/blog/[slug]", { slug: ".." })).toThrow("SEO101");
+	expect(() => build("/[...path]", { path: "../x" })).toThrow("SEO101");
 	expect(toRegExp("/blog/[slug]").test("/blog/a/b")).toBe(false);
 });
 
@@ -300,4 +310,77 @@ test("trailingSlash reaches every URL of the page and of the sitemap", async () 
 	const xml = await slashed.app([home, guide]).sitemap();
 	expect(xml).toContain("<loc>https://acme.com/</loc>");
 	expect(xml).toContain("<loc>https://acme.com/en/guide/</loc>");
+});
+
+const bilingual = defineSite({ url: "https://acme.com", name: "Acme", locales: ["en", "es"], defaultLocale: "en" });
+const text = { title: "T", description: "d" };
+
+test("a route per language speaks the language of its own path", () => {
+	const page = bilingual
+		.page("/es/nosotros", { meta: text, alternates: { en: "/about", es: "/es/nosotros" } })
+		.resolve();
+	expect(page.languages).toEqual({
+		en: "https://acme.com/about",
+		es: "https://acme.com/es/nosotros",
+		"x-default": "https://acme.com/about",
+	});
+	expect(toHtml(page)).toContain('property="og:locale" content="es"');
+	const about = bilingual.page("/about", { meta: text, alternates: { es: "/es/nosotros" } }).resolve();
+	expect(about.languages).toEqual(page.languages);
+});
+
+test("alternates with parameters name every language", () => {
+	const page = bilingual.page("/[locale]/blog/[slug]", { meta: text, alternates: { es: { slug: "hola" } } as never });
+	expect(() => page.resolve({ params: { locale: "es", slug: "hola" } })).toThrow("SEO107");
+});
+
+test("a site in a folder keeps it in every address", async () => {
+	const repo = defineSite({ url: "https://user.github.io/repo", name: "R", image: { url: "/og.png", alt: "" } });
+	const page = repo.page("/about", { meta: text });
+	expect(page.resolve()).toMatchObject({ canonical: "https://user.github.io/repo/about" });
+	expect(page.resolve().image?.url).toBe("https://user.github.io/repo/og.png");
+	expect(page.path()).toBe("/about");
+	expect(repo.app([page]).robots()).toContain("Sitemap: https://user.github.io/repo/sitemap.xml");
+});
+
+test("the sitemap says which date is wrong, and never answers for a part that is not there", async () => {
+	const dated = (lastmod: Date | string) => site.app([site.page("/a", { meta: text, lastmod })]);
+	expect(await dated("2026-01-31 10:00:00Z").sitemap()).toContain("<lastmod>2026-01-31T10:00:00.000Z</lastmod>");
+	expect(await dated("2026-01-31").sitemap()).toContain("<lastmod>2026-01-31</lastmod>");
+	await expect(dated("nope").sitemap()).rejects.toThrow("SEO108");
+	await expect(dated(new Date("nope")).sitemap()).rejects.toThrow("SEO108");
+	expect((await dated("2026").fetch("/sitemap-1.xml")).status).toBe(200);
+	expect((await dated("2026").fetch("/sitemap-0.xml")).status).toBe(404);
+	expect((await dated("2026").fetch("/sitemap-9.xml")).status).toBe(404);
+});
+
+test("the home page stays in the sitemap with a canonical without its slash", async () => {
+	const home = site.page("/", { meta: { ...text, canonical: "https://acme.com" } });
+	expect(await site.app([home]).entries()).toHaveLength(1);
+});
+
+test("robots.txt rules match however the address is written", async () => {
+	const cafe = site.page("/blog/:slug", { meta: text }).list(() => [{ params: { slug: "café" } }]);
+	await expect(site.app([cafe], { robots: { disallow: ["/blog/café"] } }).sitemap()).rejects.toThrow("SEO103");
+});
+
+test("the head replaces the template's own tags, and nothing else", () => {
+	const template = `<html><head><title>Old</title><meta name='description' content='a > b'><meta content="x > y" name="description">
+<link rel="alternate" type="application/rss+xml" href="/rss"></head><body><svg><title>Logo</title></svg></body></html>`;
+	const head = site.page("/a", {
+		meta: { ...text, schema: [product({ name: "C", offers: { price: 1, currency: "USD" } })] },
+	});
+	const once = withHead(template, head.resolve());
+	expect(once.match(/name=.description/g)).toHaveLength(1);
+	expect(once).toContain("rss+xml");
+	expect(once).toContain("<title>Logo</title>");
+	expect(once).not.toContain("Old");
+	expect(withHead(once, head.resolve())).toBe(once);
+});
+
+test("a remote job says where people can work from, and any other its country", () => {
+	const job = { title: "Dev", description: "d", posted: "2026-01-01", organization: "Acme" };
+	expect(validate(jobPosting({ ...job, remote: "Spain" }))).toEqual([]);
+	expect(validate(jobPosting({ ...job, address: { country: "ES", city: "Madrid" } }))).toEqual([]);
+	expect(validate({ "@type": "JobPosting", ...job })).not.toEqual([]);
 });

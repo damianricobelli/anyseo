@@ -37,7 +37,12 @@ const { post } = Astro.props;
 </html>
 ```
 
-A page rendered on demand has no `getStaticPaths`: there, `const post = await getPost(slug)`.
+A page rendered on demand has no `getStaticPaths`, and Astro types its parameters as optional:
+
+```ts
+const slug = Astro.params.slug!;
+const post = await getPost(slug);
+```
 
 `head` returns HTML that is already escaped.
 

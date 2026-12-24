@@ -4,12 +4,37 @@ import { dirname, join } from "node:path";
 import { toHtml } from "./html";
 import type { App, Resolved } from "./types";
 
-/** Tags the head owns. Anything else in the template, like styles or icons, stays. */
-const OWNED =
-	/<title[^>]*>[\s\S]*?<\/title>|<meta\s[^>]*(?:name|property)="(?:description|robots|og:[^"]*|twitter:[^"]*)"[^>]*>|<link\s[^>]*rel="(?:canonical|alternate)"[^>]*>/gi;
+/** A title, meta or link, whatever quotes it uses and whatever is inside them. */
+const TAG = /<(title|meta|link)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>(?:[^<]*<\/title>)?/gi;
+const MARK = ["<!--anyseo-->", "<!--/anyseo-->"] as const;
+const attribute = (attrs: string, name: string) =>
+	new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i")
+		.exec(attrs)
+		?.slice(1)
+		.find(Boolean)
+		?.toLowerCase() ?? "";
 
-export const withHead = (template: string, head: Resolved) =>
-	template.replace(OWNED, "").replace(/<\/head>/i, () => `${toHtml(head)}\n</head>`);
+/** Tags the head owns. Anything else in the template, like styles, icons or feeds, stays. */
+const owned = (tag: string, attrs: string) => {
+	if (tag === "title") return true;
+	if (tag === "meta") {
+		const name = attribute(attrs, "name") || attribute(attrs, "property");
+		return name === "description" || name === "robots" || /^(og|twitter):/.test(name);
+	}
+	const rel = attribute(attrs, "rel");
+	return rel === "canonical" || (rel === "alternate" && !!attribute(attrs, "hreflang"));
+};
+
+export const withHead = (template: string, head: Resolved) => {
+	const end = template.search(/<\/head>/i);
+	if (end < 0) return template;
+	// A second run replaces what the first one wrote.
+	const before = template
+		.slice(0, end)
+		.replace(/<!--anyseo-->[\s\S]*?<!--\/anyseo-->\n?/g, "")
+		.replace(TAG, (all, tag: string, attrs: string) => (owned(tag.toLowerCase(), attrs) ? "" : all));
+	return `${before}${MARK[0]}${toHtml(head)}${MARK[1]}\n${template.slice(end)}`;
+};
 
 export interface EmitOptions {
 	/** Write one HTML per page from `index.html`, for apps rendered in the browser. */

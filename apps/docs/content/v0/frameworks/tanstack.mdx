@@ -39,5 +39,6 @@ Start can write a sitemap from the pages it prerenders. It does not read their `
 
 ## Notes
 
+- Typecheck after a build, or with the dev server running: the route tree is written there.
 - A route with no `loader` compiles, since its data is just absent. In development you get [SEO102](/docs/errors/#seo102).
 - Keep `<HeadContent />` in the root route. Without it no head is written.
