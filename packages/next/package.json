@@ -1,6 +1,6 @@
 {
 	"name": "@anyseo/next",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "Typesafe SEO for the Next.js App Router: metadata, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile.",
 	"keywords": [
 		"seo",

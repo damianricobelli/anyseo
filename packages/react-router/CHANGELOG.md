@@ -1,5 +1,12 @@
 # @anyseo/react-router
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [c4be504]
+  - @anyseo/core@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
