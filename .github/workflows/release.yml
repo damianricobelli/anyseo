@@ -44,7 +44,9 @@ jobs:
           version-script: pnpm ci:version
           commit-message: "chore: new release"
           pr-title: "chore: new release"
-          publish-script: pnpm ci:release
+          # Only the commit of a release publishes. npm takes minutes to show a new version, and another push
+          # in that time would try to publish it again and fail. To retry a release, run its workflow again.
+          publish-script: ${{ startsWith(github.event.head_commit.message, 'chore: new release') && 'pnpm ci:release' || '' }}
         env:
           # Trusted publishing (OIDC) cannot create a package that is not on npm yet, so the first release
           # needs the NPM_TOKEN secret. Delete it once each package trusts this workflow.
