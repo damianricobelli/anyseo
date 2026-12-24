@@ -1,5 +1,5 @@
 // Start renders on the server, so the running site is what gets checked.
-import { check } from "anyseo";
+import { check } from "@anyseo/cli";
 import { preview } from "vite";
 
 const server = await preview({ preview: { port: 0, host: "127.0.0.1" }, logLevel: "error" });

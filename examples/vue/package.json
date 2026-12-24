@@ -17,7 +17,7 @@
 	"devDependencies": {
 		"@anyseo/vite": "workspace:*",
 		"@vitejs/plugin-vue": "^6.1.2",
-		"anyseo": "workspace:*",
+		"@anyseo/cli": "workspace:*",
 		"typescript": "catalog:legacy-tooling",
 		"vite": "catalog:",
 		"vue-tsc": "^3.0.0"

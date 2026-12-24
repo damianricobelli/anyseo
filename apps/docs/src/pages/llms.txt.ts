@@ -12,7 +12,7 @@ export const GET: APIRoute = async () => {
 			.filter((item) => item.id.split("/")[1] === scope);
 		const lines = own.map(({ id, title }) => {
 			const about = all.find((entry) => entry.id === id)?.data.description;
-			return `- [${title}](https://anyseo.dev/docs/${id}.md): ${about}`;
+			return `- [${title}](https://anyseo.vercel.app/docs/${id}.md): ${about}`;
 		});
 		return `## ${nameOf(scope)}\n\n${lines.join("\n")}`;
 	});

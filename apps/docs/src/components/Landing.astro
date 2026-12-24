@@ -75,13 +75,13 @@ export const generateMetadata = chair.metadata();
 `;
 const BAD = [
 	"No description, and nothing says so",
-	"Spanish exists, and no tag points to it",
+	"Six translations, and no tag points to them",
 	"A product without a price: Google skips it",
 	"A sitemap to update by hand",
 ];
 const GOOD = [
 	"A page without a description does not compile",
-	"Every language links to the others",
+	"Every language links to all the others",
 	"The product asks for what Google asks for",
 	"The sitemap comes from the same definitions",
 ];
@@ -102,7 +102,7 @@ const GOOD = [
 				<p class="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">Define each page once. Its head, sitemap, translations and structured data come from there, in the framework you already use.</p>
 				<div class="mt-7 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
 					<a class={main} href="/docs/" data-docs="">Get started →</a>
-					<Command client:load run="anyseo init" small />
+					<Command client:load run="@anyseo/cli init" small />
 				</div>
 			</div>
 			<div class="mx-auto mt-10 max-w-6xl sm:mt-14"><Bench client:load initial={draft} /></div>
@@ -221,9 +221,9 @@ const GOOD = [
 					</div>
 					The builders ask for what Google asks for, not only for what schema.org allows.
 				</Card>
-				<Card title="Translations that point back" href="/docs/v0/next/languages/" docs="languages">
-					<div slot="show" class={chip}><Code rows={['hreflang="en"  /en/chair', 'hreflang="es"  /es/chair', 'hreflang="x-default"  /en/chair']} label="The language tags" /></div>
-					Each language lists the others, because all of them come from one page.
+				<Card title="One language or forty" href="/docs/v0/next/languages/" docs="languages">
+					<div slot="show" class={chip}><Code rows={['locales: ["en", "es", "pt", "ja", "ar"]', "", 'hreflang="en"  /en/chair', 'hreflang="es"  /es/chair', 'hreflang="pt"  /pt/chair', "// …and one more for each language"]} label="The languages of a site and their tags" /></div>
+					Add a language to the list and every page links to it, in both directions. Forget its texts and it does not compile.
 				</Card>
 				<Card title="Less code to keep" href="/docs/v0/core/agents/" link="The whole test">
 					<dl slot="show" class="grid w-full max-w-md gap-4">
@@ -267,7 +267,7 @@ const GOOD = [
 			<div class="relative flex flex-col items-center">
 				<h2 class="max-w-2xl text-3xl leading-[1.08] tracking-[-0.04em] sm:text-5xl">Find out what your site is missing</h2>
 				<p class="mt-4 max-w-lg text-muted-foreground sm:text-lg">The check works on any site, before you change a line of code.</p>
-				<div class="mt-8 w-full max-w-md text-left"><Command client:visible run="anyseo check https://your-site.com" /></div>
+				<div class="mt-8 w-full max-w-md text-left"><Command client:visible run="@anyseo/cli check https://your-site.com" /></div>
 				<div class="mt-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
 					<a class={main} href="/docs/" data-docs="">Read the docs →</a>
 					<a class={second} href="https://github.com/damianricobelli/anyseo"><GitHub /> Star on GitHub</a>

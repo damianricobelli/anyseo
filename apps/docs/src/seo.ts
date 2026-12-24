@@ -1,7 +1,7 @@
 import { breadcrumbs, defineSite } from "@anyseo/astro";
 
 export const site = defineSite({
-	url: "https://anyseo.dev",
+	url: "https://anyseo.vercel.app",
 	name: "anyseo",
 	title: (page) => `${page} · anyseo`,
 	image: { url: "/og.png", alt: "anyseo: your routes are typed, now your SEO is too", width: 1200, height: 630 },
@@ -44,8 +44,8 @@ export const docs = site.page("/docs/[...slug]", {
 		type: "article",
 		schema: [
 			breadcrumbs([
-				{ name: "Docs", url: "https://anyseo.dev/docs/" },
-				{ name: framework, url: `https://anyseo.dev/docs/${home}/` },
+				{ name: "Docs", url: "https://anyseo.vercel.app/docs/" },
+				{ name: framework, url: `https://anyseo.vercel.app/docs/${home}/` },
 				{ name: title, url },
 			]),
 		],

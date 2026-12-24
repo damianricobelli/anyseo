@@ -17,6 +17,6 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"typescript": "catalog:",
-		"anyseo": "workspace:*"
+		"@anyseo/cli": "workspace:*"
 	}
 }

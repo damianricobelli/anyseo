@@ -1,13 +1,18 @@
 {
 	"name": "@anyseo/astro",
 	"version": "0.1.0",
-	"description": "Typed SEO for Astro, with the route types Astro does not publish.",
+	"description": "Typesafe SEO for Astro: head, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile.",
 	"keywords": [
 		"seo",
+		"typesafe",
 		"typescript",
 		"sitemap",
 		"canonical",
 		"hreflang",
+		"json-ld",
+		"structured-data",
+		"open-graph",
+		"meta-tags",
 		"astro",
 		"astro-integration",
 		"withastro"
@@ -19,7 +24,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/astro"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/astro/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},

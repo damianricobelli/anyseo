@@ -6,7 +6,7 @@ import { defineConfig } from "astro/config";
 import code from "astro-expressive-code";
 
 export default defineConfig({
-	site: "https://anyseo.dev",
+	site: "https://anyseo.vercel.app",
 	trailingSlash: "always",
 	vite: { plugins: [tailwindcss()] },
 	integrations: [anyseo(), react(), code(), mdx()],

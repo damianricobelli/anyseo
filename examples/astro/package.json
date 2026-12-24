@@ -14,7 +14,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.12",
-		"anyseo": "workspace:*",
+		"@anyseo/cli": "workspace:*",
 		"typescript": "catalog:legacy-tooling"
 	}
 }

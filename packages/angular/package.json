@@ -1,13 +1,18 @@
 {
 	"name": "@anyseo/angular",
 	"version": "0.1.0",
-	"description": "Typed SEO for Angular: title, tags, canonical and sitemap from one definition per page.",
+	"description": "Typesafe SEO for Angular: title, tags, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile.",
 	"keywords": [
 		"seo",
+		"typesafe",
 		"typescript",
 		"sitemap",
 		"canonical",
 		"hreflang",
+		"json-ld",
+		"structured-data",
+		"open-graph",
+		"meta-tags",
 		"angular"
 	],
 	"author": "damianricobelli",
@@ -17,7 +22,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/angular"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/angular/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},

@@ -1,10 +1,14 @@
+<p align="center">
+  <a href="https://anyseo.vercel.app"><img src="https://anyseo.vercel.app/og.png" alt="anyseo. Your routes are typed. Now your SEO is too." width="600" /></a>
+</p>
+
 # @anyseo/nuxt
 
-Typed SEO for Nuxt. Feeds Nuxt SEO the data it does not have, or works on its own.
+Typesafe SEO for Nuxt: head, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile. Works alone or with Nuxt SEO.
 
 ```bash
 npm install @anyseo/nuxt
-npx anyseo init
+npx @anyseo/cli init
 ```
 
 `init` finds Nuxt in your project and writes the first files. It never overwrites one of yours.
@@ -24,12 +28,26 @@ blogPost.useSeo(() => ({ params, data: post.value && { post: post.value } }));
 
 It follows the refs it reads. While `post` is empty, the head is the site's name and never `noindex`.
 
-The definition lives in one file, next to your other pages: see [Get started](https://anyseo.dev/docs/v0/nuxt/installation/).
+The definition lives in one file, next to your other pages: see [Get started](https://anyseo.vercel.app/docs/v0/nuxt/installation/).
+
+## What you get
+
+- **Nothing forgotten.** anyseo reads the routes of your project, and the typecheck names the one without SEO: `Route without SEO: /about`.
+- **One source.** Title, canonical, social tags, JSON-LD and sitemap come from the same definition, so they cannot disagree. A draft gets its `noindex` and leaves the sitemap in one line.
+- **Your data, already loaded.** It never fetches. It takes what the page has and checks its type.
+- **Any number of languages.** Every version links to all the others, in the head and in the sitemap.
 
 ## Requirements
 
 `nuxt` ^4.0.0
 
-[Guide for Nuxt](https://anyseo.dev/docs/v0/nuxt/) · [API](https://anyseo.dev/docs/v0/nuxt/api/) · [What each framework lets through](https://anyseo.dev/audit/)
+## Check what you publish
+
+```bash
+npx @anyseo/cli check                         # the build, or any URL
+npx @anyseo/cli diff https://your-site.com    # what this release would lose in search
+```
+
+[Guide for Nuxt](https://anyseo.vercel.app/docs/v0/nuxt/) · [API](https://anyseo.vercel.app/docs/v0/nuxt/api/) · [What each framework lets through](https://anyseo.vercel.app/audit/)
 
 MIT

@@ -67,7 +67,7 @@ const newest = (a: string, b: string) => {
 /** The changelog of one version, with only what a framework installs, or with everything. */
 export async function changelog(root: string, version: string, id?: FrameworkId) {
 	const name = FRAMEWORKS.find((item) => item.id === id)?.name;
-	const installed = id && ["anyseo", "@anyseo/core", `@anyseo/${id}`, ...(ALSO[id] ?? [])];
+	const installed = id && ["@anyseo/cli", "@anyseo/core", `@anyseo/${id}`, ...(ALSO[id] ?? [])];
 	const all = (await changes(root)).filter(
 		(change) =>
 			(change.release === NEXT || `v${order(change.release)[0]}` === version) &&
@@ -91,7 +91,7 @@ search: "Changelog${name ? ` of anyseo for ${name}` : " of every anyseo package"
 description: "${name ? `What changed in each release for a ${name} project: its package, the core and the command.` : "What changed in each release, in every package."}"
 ---
 
-Every package shares one version, so \`@anyseo/${id ?? "next"}\` goes with the \`anyseo\` command of the same number.
+Every package shares one version, so \`@anyseo/${id ?? "next"}\` goes with the \`@anyseo/cli\` of the same number.
 
 ${body.join("\n\n") || "Nothing has been released yet."}
 `;

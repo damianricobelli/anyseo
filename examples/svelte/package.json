@@ -19,7 +19,7 @@
 	"devDependencies": {
 		"@sveltejs/adapter-static": "^4.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
-		"anyseo": "workspace:*",
+		"@anyseo/cli": "workspace:*",
 		"svelte-check": "^4.8.2",
 		"typescript": "catalog:legacy-tooling",
 		"vite": "catalog:"

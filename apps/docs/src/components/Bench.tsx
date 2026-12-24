@@ -18,11 +18,12 @@ import { FrameworkTabs, Strip, Tabs, TabsContent } from "@/components/Tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Live, Window } from "@/components/Window";
 import { CHAIR, definition, type Field } from "@/lib/chair";
 import { useFramework } from "@/lib/choice";
 import { FRAMEWORKS } from "@/lib/frameworks";
-import { DRAFT, type Draft, preview } from "@/lib/preview";
+import { DRAFT, type Draft, LANGUAGES, preview } from "@/lib/preview";
 import { cn } from "@/lib/utils";
 
 const VIEWS = [
@@ -62,7 +63,6 @@ const VIEWS = [
 const SWITCHES = [
 	["described", "It has a description"],
 	["indexed", "People can find it"],
-	["spanish", "Also in Spanish"],
 ] as const;
 const money = new Intl.NumberFormat("en-US", {
 	style: "currency",
@@ -145,7 +145,14 @@ export default function Bench({ initial = DRAFT }: { initial?: Draft }) {
 										<Code numbers rows={rows} label={chair.seo} className="min-h-full" />
 									</TabsContent>
 									<TabsContent value="page" className={panel}>
-										<Code numbers rows={chair.code.split("\n")} label={chair.file} className="min-h-full" />
+										<Code
+											numbers
+											rows={chair.code
+												.replace('"en" | "es"', draft.languages.map((code) => `"${code}"`).join(" | "))
+												.split("\n")}
+											label={chair.file}
+											className="min-h-full"
+										/>
 									</TabsContent>
 								</div>
 								<p
@@ -215,6 +222,38 @@ export default function Bench({ initial = DRAFT }: { initial?: Draft }) {
 												{name}
 											</Label>
 										))}
+									</div>
+									<div className="grid gap-1.5">
+										<p id="languages" className="text-sm leading-none font-medium">
+											Languages <span className="font-normal text-muted-foreground">as many as you need</span>
+										</p>
+										<ToggleGroup
+											multiple
+											aria-labelledby="languages"
+											variant="outline"
+											size="sm"
+											spacing={1.5}
+											value={draft.languages}
+											onValueChange={(chosen) =>
+												set({
+													languages: Object.keys(LANGUAGES).filter((code) => code === "en" || chosen.includes(code)),
+												})
+											}
+											className="w-full flex-wrap"
+										>
+											{Object.entries(LANGUAGES).map(([code, name]) => (
+												<ToggleGroupItem
+													key={code}
+													value={code}
+													aria-label={code === "en" ? `${name}, the default` : name}
+													title={name}
+													disabled={code === "en"}
+													className="min-w-9 font-mono text-xs disabled:opacity-100 aria-pressed:border-primary/50 aria-pressed:bg-primary/10 aria-pressed:text-primary"
+												>
+													{code}
+												</ToggleGroupItem>
+											))}
+										</ToggleGroup>
 									</div>
 								</div>
 

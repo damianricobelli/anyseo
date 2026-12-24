@@ -10,21 +10,26 @@ description: "Translations that point at each other in {{name}}, from one page d
 export const site = defineSite({
 	url: "https://acme.com",
 	name: "Acme",
-	locales: ["en", "es"],
+	locales: ["en", "es", "ja"], // as many as you need
 	defaultLocale: "en",
 });
 ```
 
-A route parameter called `locale` or `lang` is now the language.
+There is no limit, and regional codes such as `pt-BR` work too. A route parameter called `locale` or `lang` is now the language.
 
 ```ts
+const texts = {
+	en: { title: "Guide", description: "How to look after your chair." },
+	es: { title: "Guía", description: "Cómo cuidar tu silla." },
+	ja: { title: "ガイド", description: "椅子のお手入れ方法。" },
+};
+
 export const guide = site.page("{{/[locale]/guide}}", {
-	meta: (_: void, { locale }) =>
-		locale === "es"
-			? { title: "Guía", description: "Cómo cuidar tu silla." }
-			: { title: "Guide", description: "How to look after your chair." },
+	meta: (_: void, { locale }) => texts[locale],
 });
 ```
+
+Add a language to `locales` and forget its texts, and this does not compile. If you use an i18n library, call it there instead.
 
 Each version lists every other one, itself and `x-default`. Google ignores a translation that is not confirmed from the other side, and here both sides come from the same place.
 
@@ -36,6 +41,7 @@ export const blogPost = site.page("{{/[locale]/blog/[slug]}}", {
 	alternates: ({ post }: { post: Post }) => ({
 		en: { slug: post.slugs.en },
 		es: post.slugs.es ? { slug: post.slugs.es } : false,
+		ja: post.slugs.ja ? { slug: post.slugs.ja } : false,
 	}),
 });
 ```

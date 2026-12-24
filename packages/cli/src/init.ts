@@ -93,7 +93,7 @@ export const FRAMEWORKS = {
 		steps: [
 			"In app.routes.ts: export const routes = [...] as const satisfies Routes",
 			"In each component: constructor() { home.useSeo() }",
-			"After ng build: npx anyseo emit --app src/app/seo.server.ts --out dist/<project>/browser",
+			"After ng build: npx @anyseo/cli emit --app src/app/seo.server.ts --out dist/<project>/browser",
 		],
 	},
 	vue: {
@@ -119,8 +119,8 @@ Every page is defined once in \`${seo}\`. Head, canonical, sitemap and social ta
 - New route: the typecheck fails with \`Route without SEO: /path\`. Add \`site.page("/path", …)\` and put it in \`site.app([…])\`, in \`${server}\`.
 - Route with parameters: list its URLs with \`.list()\`, only in \`${server}\`, so the database stays out of the browser.
 - Private route: add it to \`ignore\`. A page that must not be indexed: \`index: false\`.
-- Done means: the typecheck passes, the site builds and \`npx anyseo check --json\` exits with 0.
-- One page: \`npx anyseo explain /path --json\`. Full guide: \`node_modules/anyseo/docs/guide.md\`.
+- Done means: the typecheck passes, the site builds and \`npx @anyseo/cli check --json\` exits with 0.
+- One page: \`npx @anyseo/cli explain /path --json\`. Full guide: \`node_modules/@anyseo/cli/docs/guide.md\`.
 ${END}`;
 
 export interface InitOptions {
@@ -180,7 +180,7 @@ export async function init({ root, framework, agents: withAgents, dryRun }: Init
 		(next === old ? kept : written).push("AGENTS.md");
 		if (next !== old && !dryRun) await writeFile(path, next);
 	}
-	const wanted = [`@anyseo/${name}`, "anyseo", ...(name === "vue" ? ["@anyseo/vite", "@unhead/vue"] : [])].filter(
+	const wanted = [`@anyseo/${name}`, "@anyseo/cli", ...(name === "vue" ? ["@anyseo/vite", "@unhead/vue"] : [])].filter(
 		(item) => !(item in dependencies),
 	);
 	const manager =

@@ -1,13 +1,18 @@
 {
 	"name": "@anyseo/nuxt",
 	"version": "0.1.0",
-	"description": "Typed SEO for Nuxt. Feeds Nuxt SEO the data it does not have, or works on its own.",
+	"description": "Typesafe SEO for Nuxt: head, sitemap, hreflang and JSON-LD from one typed definition per page. A route without SEO does not compile. Works alone or with Nuxt SEO.",
 	"keywords": [
 		"seo",
+		"typesafe",
 		"typescript",
 		"sitemap",
 		"canonical",
 		"hreflang",
+		"json-ld",
+		"structured-data",
+		"open-graph",
+		"meta-tags",
 		"nuxt",
 		"nuxt-module",
 		"nuxt-seo"
@@ -19,7 +24,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/nuxt"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/nuxt/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},

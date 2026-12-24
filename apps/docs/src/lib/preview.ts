@@ -6,7 +6,8 @@ export interface Draft {
 	price: number;
 	described: boolean;
 	indexed: boolean;
-	spanish: boolean;
+	/** The codes of its languages. The first one is the default. */
+	languages: string[];
 }
 export const DRAFT: Draft = {
 	title: "The Oak chair",
@@ -14,36 +15,44 @@ export const DRAFT: Draft = {
 	price: 290,
 	described: true,
 	indexed: true,
-	spanish: true,
+	languages: ["en", "es", "ja"],
 };
 
-const site = defineSite({
-	url: "https://acme.com",
-	name: "Acme",
-	title: (page) => `${page} · Acme`,
-	locales: ["en", "es"],
-	defaultLocale: "en",
-});
+/** Some to choose from. The library takes any code, and any number of them. */
+export const LANGUAGES = {
+	en: "English",
+	es: "Spanish",
+	pt: "Portuguese",
+	fr: "French",
+	de: "German",
+	ja: "Japanese",
+	ar: "Arabic",
+};
 
 /** The real library: the same call on the server, for the first HTML, and in the browser. */
 export function preview(route: string, draft: Draft) {
-	const { title, description, indexed, spanish } = draft;
+	const { title, description, indexed, languages } = draft;
+	const site = defineSite({
+		url: "https://acme.com",
+		name: "Acme",
+		title: (page) => `${page} · Acme`,
+		locales: languages,
+		defaultLocale: "en",
+	});
 	const price = draft.price || 1;
 	const chair = site.page(route as "/[locale]/chair", {
 		meta: (_: void) => {
 			const schema = [product({ name: title, offers: { price, currency: "USD", availability: "InStock" } })];
 			return indexed ? { title, description, schema } : { index: false, title, schema };
 		},
-		...(!spanish && { alternates: { en: {}, es: false } as const }),
 	});
 	const head = chair.resolve({ params: { locale: "en" } });
-	const { en, es } = head.languages as Partial<Record<string, string>>;
-	const listed = !indexed ? [] : es ? [en, es] : [head.url];
-	const links = es
-		? Object.entries({ en, es }).map(
-				([lang, href]) => `\n  <xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`,
-			)
-		: [];
+	const urls = languages.map((locale) => chair.resolve({ params: { locale } }).url);
+	const listed = indexed ? urls : [];
+	const links =
+		urls.length > 1
+			? languages.map((lang, i) => `\n  <xhtml:link rel="alternate" hreflang="${lang}" href="${urls[i]}"/>`)
+			: [];
 	return {
 		title: head.title,
 		social: title,

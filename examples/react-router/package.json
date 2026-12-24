@@ -21,7 +21,7 @@
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"anyseo": "workspace:*",
+		"@anyseo/cli": "workspace:*",
 		"typescript": "catalog:",
 		"vite": "catalog:"
 	}

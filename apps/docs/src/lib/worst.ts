@@ -1,7 +1,7 @@
 import audit from "../data/audit.json";
 import evals from "../data/evals.json";
 import type { Post } from "./post";
-import type { Draft } from "./preview";
+import { type Draft, LANGUAGES } from "./preview";
 
 type Fixture = { draft: Draft; post: Post; audit: typeof audit; evals: typeof evals };
 
@@ -15,7 +15,7 @@ export const FIXTURES: Record<string, Partial<Fixture>> = {
 			price: 12345678.9,
 			described: true,
 			indexed: true,
-			spanish: true,
+			languages: Object.keys(LANGUAGES),
 		},
 		post: {
 			title: "IMG_20250914_183022_HDR_portrait_edited_edited_final_v12_approved.HEIC",
@@ -45,7 +45,7 @@ export const FIXTURES: Record<string, Partial<Fixture>> = {
 		},
 	},
 	empty: {
-		draft: { title: "", description: "", price: 0, described: true, indexed: true, spanish: true },
+		draft: { title: "", description: "", price: 0, described: true, indexed: true, languages: ["en"] },
 		post: { title: "", excerpt: "", draft: false },
 		evals: { ...evals, runs: evals.runs.map((run) => ({ ...run, lines: [0], steps: [1] })) },
 	},

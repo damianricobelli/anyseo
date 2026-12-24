@@ -3,14 +3,16 @@ title: "Command line"
 description: "Six commands. The three that read work on any site, with or without anyseo."
 ---
 
-<Command client:load dev="anyseo" />
+<Command client:load dev="@anyseo/cli" />
+
+`npx @anyseo/cli` also works without installing it. In a project that has it, the command is `anyseo`: `anyseo check`.
 
 ## check
 
 ```bash
-npx anyseo check                        # the build of this project
-npx anyseo check dist                   # a folder
-npx anyseo check https://acme.com       # a running site
+npx @anyseo/cli check                        # the build of this project
+npx @anyseo/cli check dist                   # a folder
+npx @anyseo/cli check https://acme.com       # a running site
 ```
 
 It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`.
@@ -26,9 +28,9 @@ A folder only shows what was prerendered. Pages that the server renders appear a
 ## diff
 
 ```bash
-npx anyseo diff https://acme.com                          # what is live, against this build
-npx anyseo diff https://acme.com http://localhost:3000    # against a running site or a preview
-npx anyseo diff old-build dist                            # two folders
+npx @anyseo/cli diff https://acme.com                          # what is live, against this build
+npx @anyseo/cli diff https://acme.com http://localhost:3000    # against a running site or a preview
+npx @anyseo/cli diff old-build dist                            # two folders
 ```
 
 Run it before you publish. It reads the site that is live, looks for each of its pages in the new version, and exits with 1 if search would lose one:
@@ -44,7 +46,7 @@ Neither side needs anyseo, so it also covers a move from one framework to anothe
 When a loss is on purpose, say so:
 
 ```bash
-npx anyseo diff https://acme.com --allow /old-offer --allow "/2019/*"
+npx @anyseo/cli diff https://acme.com --allow /old-offer --allow "/2019/*"
 ```
 
 A folder does not know the redirects of your host, nor what the server renders. If you have either, compare a preview URL.
@@ -52,7 +54,7 @@ A folder does not know the redirects of your host, nor what the server renders. 
 ## explain
 
 ```bash
-npx anyseo explain /blog/hello
+npx @anyseo/cli explain /blog/hello
 ```
 
 Whether the page is indexable and what decides it, whether it is in the sitemap, its head, its issues, and the file and line that define it.
@@ -60,7 +62,7 @@ Whether the page is indexable and what decides it, whether it is in the sitemap,
 ## init
 
 ```bash
-npx anyseo init --dry-run
+npx @anyseo/cli init --dry-run
 ```
 
 Finds the framework and writes the first files. It keeps every file that already exists, so running it twice is safe. `--framework vue` skips the detection and `--agents` adds a section to `AGENTS.md`.
@@ -68,7 +70,7 @@ Finds the framework and writes the first files. It keeps every file that already
 ## emit
 
 ```bash
-npx anyseo emit --app src/seo.server.ts --out dist
+npx @anyseo/cli emit --app src/seo.server.ts --out dist
 ```
 
 Writes `sitemap.xml` and `robots.txt` into a static build. With `--html`, also one HTML per page for apps drawn in the browser.
@@ -76,7 +78,7 @@ Writes `sitemap.xml` and `robots.txt` into a static build. With `--html`, also o
 ## mcp
 
 ```bash
-npx anyseo mcp
+npx @anyseo/cli mcp
 ```
 
 `check`, `diff` and `explain` for agents, over stdio. See [Agents](/docs/agents/).
@@ -85,8 +87,8 @@ npx anyseo mcp
 
 ```yaml
 - run: npm run build
-- run: npx anyseo check --strict
-- run: npx anyseo diff https://acme.com
+- run: npx @anyseo/cli check --strict
+- run: npx @anyseo/cli diff https://acme.com
 ```
 
 Every command takes `--json` and `--root`.

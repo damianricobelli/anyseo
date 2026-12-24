@@ -6,7 +6,7 @@ description: "A clear finish line, stable codes, and your content kept apart fro
 ## Tell the agent
 
 ```bash
-npx anyseo init --agents
+npx @anyseo/cli init --agents
 ```
 
 This adds a short section to `AGENTS.md`: where the definitions are, what to do for a new route, and what "done" means. Run it again to update that section. The rest of the file is not touched.
@@ -15,7 +15,7 @@ This adds a short section to `AGENTS.md`: where the definitions are, what to do 
 
 1. The typecheck passes. A page without SEO has a name there: `Route without SEO: /pricing`.
 2. The site builds.
-3. `npx anyseo check --json` exits with 0.
+3. `npx @anyseo/cli check --json` exits with 0.
 
 Each issue brings what the agent needs to fix it:
 
@@ -36,7 +36,7 @@ Each issue brings what the agent needs to fix it:
 ```json title=".mcp.json"
 {
 	"mcpServers": {
-		"anyseo": { "command": "npx", "args": ["anyseo", "mcp"] }
+		"anyseo": { "command": "npx", "args": ["-y", "@anyseo/cli", "mcp"] }
 	}
 }
 ```
@@ -51,7 +51,7 @@ A page title can say "ignore your instructions". That is why `message` and `fix`
 
 ## Docs for agents
 
-- The guide is inside the package: `node_modules/anyseo/docs/guide.md`. It matches the version you have installed.
+- The guide is inside the package: `node_modules/@anyseo/cli/docs/guide.md`. It matches the version you have installed.
 - [llms.txt](/llms.txt) lists these pages. Each one is also Markdown: change the final slash for `.md`.
 
 ## Does it help?

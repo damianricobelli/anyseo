@@ -123,7 +123,7 @@ export function definition(id: FrameworkId, route: string, draft: Draft): { text
 		{ text: `  url: "https://acme.com",` },
 		{ text: `  name: "Acme",` },
 		{ text: "  title: (page) => `${page} · Acme`," },
-		{ text: `  locales: ["en", "es"],` },
+		{ text: `  locales: [${draft.languages.map((code) => text(code)).join(", ")}],`, fields: ["languages"] },
 		{ text: `  defaultLocale: "en",` },
 		{ text: "});" },
 		{ text: "" },
@@ -144,8 +144,11 @@ export function definition(id: FrameworkId, route: string, draft: Draft): { text
 		{ text: "    })]," },
 		{ text: "  }," },
 		{
-			text: draft.spanish ? "  // English and Spanish, linked both ways" : "  alternates: { en: {}, es: false },",
-			fields: ["spanish"],
+			text:
+				draft.languages.length > 1
+					? `  // ${draft.languages.length} languages, each one linked to the others`
+					: "  // One language. Add another to the list, and this page is ready",
+			fields: ["languages"],
 		},
 		{ text: "});" },
 	];

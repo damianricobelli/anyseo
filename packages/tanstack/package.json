@@ -1,13 +1,18 @@
 {
 	"name": "@anyseo/tanstack",
 	"version": "0.1.0",
-	"description": "Typed SEO for TanStack Router and Start: loader data to head and sitemap, from one definition per page.",
+	"description": "Typesafe SEO for TanStack Router and Start: your loader's data becomes the head, sitemap, hreflang and JSON-LD, from one typed definition per page. A route without SEO does not compile.",
 	"keywords": [
 		"seo",
+		"typesafe",
 		"typescript",
 		"sitemap",
 		"canonical",
 		"hreflang",
+		"json-ld",
+		"structured-data",
+		"open-graph",
+		"meta-tags",
 		"tanstack",
 		"tanstack-start",
 		"tanstack-router"
@@ -19,7 +24,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/tanstack"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/tanstack/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},

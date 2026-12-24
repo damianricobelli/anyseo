@@ -14,7 +14,7 @@ import { createElement, Fragment, type ReactNode } from "react";
 export * from "@anyseo/core/schema";
 export type * from "@anyseo/core/types";
 
-/** Next writes its route types inside your project. `npx anyseo init` points this at them, once. */
+/** Next writes its route types inside your project. `npx @anyseo/cli init` points this at them, once. */
 // biome-ignore lint/suspicious/noEmptyInterface: filled by module augmentation.
 export interface Register {}
 export type Routes = Register extends { routes: infer R } ? R : AnyRoutes;

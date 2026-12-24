@@ -1,4 +1,4 @@
-import { compare, type DiffRuleName, type Found, type Issue, readHead, type Snapshot } from "anyseo/engine";
+import { compare, type DiffRuleName, type Found, type Issue, readHead, type Snapshot } from "@anyseo/cli/engine";
 
 export const CHANGES = {
 	rename: "Rename /about to /about-us",

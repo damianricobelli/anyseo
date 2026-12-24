@@ -135,7 +135,7 @@ export const MISTAKES = {
 	"one-way-translation": {
 		name: "A translation that does not link back",
 		code: "SEO011",
-		live: "English points to Spanish and Spanish does not point back. Google ignores the pair.",
+		live: "A page points to its translation, and the translation does not point back. Google ignores the pair.",
 		with: "Linked both ways",
 		how: "All the languages of a page come from one definition, so each one lists the others.",
 		says: `site.page("/[locale]/guide", { … })`,
@@ -146,7 +146,7 @@ export const MISTAKES = {
 		live: "The sitemap sends Google to an address that only redirects to another.",
 		with: "Caught by check",
 		how: "Types cannot see your redirects. The command visits the built site and finds them.",
-		says: "npx anyseo check",
+		says: "npx @anyseo/cli check",
 	},
 } as const;
 export type Mistake = keyof typeof MISTAKES;

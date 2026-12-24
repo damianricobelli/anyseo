@@ -1,4 +1,4 @@
-import { audit, type Found, type RuleName, readHead } from "anyseo/engine";
+import { audit, type Found, type RuleName, readHead } from "@anyseo/cli/engine";
 import type { Mistake } from "./frameworks";
 
 const at = (path: string) => `https://acme.com${path === "/" ? "" : path}`;

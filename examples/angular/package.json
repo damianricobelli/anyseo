@@ -24,7 +24,7 @@
 		"@angular/build": "^22.3.2",
 		"@angular/cli": "^22.3.2",
 		"@angular/compiler-cli": "^22.3.4",
-		"anyseo": "workspace:*",
+		"@anyseo/cli": "workspace:*",
 		"typescript": "catalog:legacy-tooling"
 	}
 }

@@ -1,13 +1,18 @@
 {
 	"name": "@anyseo/core",
 	"version": "0.1.0",
-	"description": "One definition per page: head, canonical, hreflang, sitemap, robots.txt and JSON-LD, typed and with no framework.",
+	"description": "Typesafe SEO without a framework: head, canonical, hreflang, sitemap, robots.txt and JSON-LD from one definition per page. No dependencies.",
 	"keywords": [
 		"seo",
+		"typesafe",
 		"typescript",
 		"sitemap",
 		"canonical",
 		"hreflang",
+		"json-ld",
+		"structured-data",
+		"open-graph",
+		"meta-tags",
 		"framework-agnostic"
 	],
 	"author": "damianricobelli",
@@ -17,7 +22,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/core"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/core/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},

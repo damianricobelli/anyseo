@@ -1,15 +1,22 @@
 {
-	"name": "anyseo",
+	"name": "@anyseo/cli",
 	"version": "0.1.0",
-	"description": "Audit the SEO of any built site, set up anyseo and serve both to agents: check, diff, explain, init, emit and mcp.",
+	"description": "Find the SEO mistakes of any site, and what a release would lose in search, before you publish. For people, CI and coding agents.",
 	"keywords": [
 		"seo",
+		"typescript",
+		"sitemap",
+		"canonical",
+		"hreflang",
+		"json-ld",
+		"structured-data",
 		"cli",
 		"audit",
-		"sitemap",
+		"seo-audit",
+		"seo-checker",
 		"mcp",
 		"agents",
-		"typescript"
+		"ci"
 	],
 	"author": "damianricobelli",
 	"license": "MIT",
@@ -18,7 +25,8 @@
 		"url": "git+https://github.com/damianricobelli/anyseo.git",
 		"directory": "packages/cli"
 	},
-	"homepage": "https://anyseo.dev",
+	"homepage": "https://anyseo.vercel.app/docs/v0/core/cli/",
+	"bugs": "https://github.com/damianricobelli/anyseo/issues",
 	"publishConfig": {
 		"access": "public"
 	},
