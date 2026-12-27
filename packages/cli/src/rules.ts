@@ -18,7 +18,7 @@ export const RULES = {
 	},
 	"missing-description": {
 		code: "SEO002",
-		severity: "error",
+		severity: "warning",
 		message: "The page can be indexed and has no description.",
 		fix: "Define a description, or set index: false.",
 	},

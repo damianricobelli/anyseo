@@ -433,9 +433,9 @@ test("one page that fails does not hide the others", async () => {
 	});
 	expect(rules(report)).toEqual([
 		"missing-title /about.html",
-		"missing-description /about.html",
 		"missing-from-sitemap /about.html",
 		"bad-canonical /bad",
+		"missing-description /about.html",
 		"missing-canonical /about.html",
 		"missing-social /about.html",
 		"broken-link /dead",
@@ -593,8 +593,8 @@ test("the file of a page whose route does not have the language", () => {
 const found = (count: number, title = "Home") => ({
 	ok: false,
 	pages: 100,
-	errors: count,
-	warnings: 1,
+	errors: 0,
+	warnings: count + 1,
 	skipped: 40,
 	issues: [
 		{
@@ -609,7 +609,7 @@ const found = (count: number, title = "Home") => ({
 		...Array.from({ length: count }, (_, page) => ({
 			code: "SEO002",
 			rule: "missing-description" as const,
-			severity: "error" as const,
+			severity: "warning" as const,
 			path: `/docs/api/${page}`,
 			message: "The page can be indexed and has no description.",
 			fix: "Define a description, or set index: false.",

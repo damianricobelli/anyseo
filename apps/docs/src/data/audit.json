@@ -19,7 +19,7 @@
 			"versions": {
 				"next": "16.5.3"
 			},
-			"errors": 7,
+			"errors": 6,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -37,7 +37,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -139,7 +139,7 @@
 				"nuxt": "4.7.1",
 				"@nuxtjs/seo": "6.2.1"
 			},
-			"errors": 4,
+			"errors": 3,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -160,7 +160,7 @@
 			"issues": [
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -190,7 +190,7 @@
 			"versions": {
 				"@tanstack/react-start": "1.170.3"
 			},
-			"errors": 5,
+			"errors": 4,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -208,7 +208,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -298,7 +298,7 @@
 			"versions": {
 				"react-router": "8.5.5"
 			},
-			"errors": 7,
+			"errors": 6,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -316,7 +316,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -416,7 +416,7 @@
 			"versions": {
 				"@sveltejs/kit": "3.7.0"
 			},
-			"errors": 7,
+			"errors": 6,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -434,7 +434,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -536,7 +536,7 @@
 				"astro": "7.5.3",
 				"@astrojs/sitemap": "3.7.8"
 			},
-			"errors": 5,
+			"errors": 4,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -554,7 +554,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -644,7 +644,7 @@
 			"versions": {
 				"@angular/core": "22.3.4"
 			},
-			"errors": 7,
+			"errors": 6,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -662,7 +662,7 @@
 				},
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
@@ -766,7 +766,7 @@
 				"vue-router": "5.7.6",
 				"@unhead/vue": "3.5.5"
 			},
-			"errors": 6,
+			"errors": 5,
 			"live": {
 				"no-metadata": true,
 				"draft-in-sitemap": true,
@@ -779,7 +779,7 @@
 			"issues": [
 				{
 					"code": "SEO002",
-					"severity": "error",
+					"severity": "warning",
 					"path": "/about"
 				},
 				{
