@@ -55,6 +55,8 @@ Once it is installed in a project, the command is `anyseo`: `anyseo check --stri
 
 Both exit with 1 when there are errors. Every problem has a stable code and a fix, and every command takes `--json`.
 
+In a terminal, the report groups the pages of each problem: `--all` shows every one. A pipe or CI gets one line per problem and page.
+
 ## For agents
 
 ```json

@@ -2,6 +2,7 @@ import { styleText } from "node:util";
 import type { Progress } from "./read";
 
 const FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+const BAR = 20;
 type Terminal = Pick<NodeJS.WriteStream, "write" | "isTTY" | "columns">;
 
 /** One line that moves while a site is read. It goes to stderr, and only to a person: a pipe or CI gets the report alone. */
@@ -16,10 +17,15 @@ export function progress(out: Terminal = process.stderr, env: NodeJS.ProcessEnv 
 		const count = total ? `  ${done}/${total} pages` : "…";
 		// A line that wraps cannot be erased.
 		const room = (out.columns || 80) - left.length - count.length - 6;
-		const where = path && room > 8 ? `  ${path.length > room ? `${path.slice(0, room - 1)}…` : path}` : "";
+		const space = room > BAR + 24 && total ? room - BAR - 2 : room;
+		const where = path && space > 8 ? `  ${path.length > space ? `${path.slice(0, space - 1)}…` : path}` : "";
 		const text = `${left}${count}`.slice(0, (out.columns || 80) - 4);
+		// Only where the path still fits next to it.
+		const bar = total && room > BAR + 24 ? Math.floor((done / total) * BAR) : undefined;
+		const full =
+			bar === undefined ? "" : `  ${styleText("cyan", "█".repeat(bar))}${styleText("dim", "░".repeat(BAR - bar))}`;
 		out.write(
-			`\r\x1b[2K${styleText("cyan", FRAMES[frame % FRAMES.length] as string)} ${text}${styleText("dim", where)}`,
+			`\r\x1b[2K${styleText("cyan", FRAMES[frame % FRAMES.length] as string)} ${text}${full}${styleText("dim", where)}`,
 		);
 	};
 	const timer = setInterval(() => {

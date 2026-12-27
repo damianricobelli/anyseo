@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, styleText } from "node:util";
-import type { Issue } from "./audit";
+import { parseArgs } from "node:util";
 import { check, diff, explain, type Options } from "./commands";
 import { FRAMEWORKS, init } from "./init";
 import { progress } from "./progress";
+import { isUrl } from "./read";
+import { viewFor } from "./view";
 
 const HELP = `anyseo: one definition per page, checked against what the site publishes
 
@@ -19,6 +20,7 @@ const HELP = `anyseo: one definition per page, checked against what the site pub
 Options
   --json                Print JSON
   --strict              check, diff: warnings fail too
+  --all                 check, diff: every page of each problem, and not the first ones
   --allow <path>        diff: a page that changes on purpose. Repeat it, or end it with *
   --target <where>      explain: the folder or URL to read
   --max <n>             check, diff: pages to crawl at most (500)
@@ -51,21 +53,13 @@ const reading = async <T>(work: (onProgress?: Options["onProgress"]) => Promise<
 	}
 };
 
-const printIssues = (issues: readonly Issue<string>[]) => {
-	for (const issue of issues) {
-		const mark = issue.severity === "error" ? styleText("red", "error") : styleText("yellow", "warn ");
-		print(`${mark} ${issue.code} ${styleText("bold", issue.path)}  ${issue.message}`);
-		if (issue.evidence) print(styleText("dim", `      ${JSON.stringify(issue.evidence)}`));
-		print(styleText("dim", `      ${issue.fix}${issue.file ? `  ${issue.file}` : ""}`));
-	}
-};
-
 async function main(): Promise<number> {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
 		options: {
 			json: { type: "boolean" },
 			strict: { type: "boolean" },
+			all: { type: "boolean" },
 			allow: { type: "string", multiple: true },
 			target: { type: "string" },
 			max: { type: "string" },
@@ -80,11 +74,20 @@ async function main(): Promise<number> {
 			version: { type: "boolean", short: "v" },
 		},
 	});
+	const view = viewFor(process.stdout);
+	const started = performance.now();
+	const context = () => ({
+		took: performance.now() - started,
+		all: values.all,
+		strict: values.strict,
+		max: limit(values.max),
+		dryRun: values["dry-run"],
+	});
 	const [command, argument, second] = positionals;
 	const root = resolve(values.root ?? ".");
 	const json = (value: unknown) => print(JSON.stringify(value, null, 2));
 	if (values.version) return (print(version), 0);
-	if (values.help || !command) return (print(HELP), 0);
+	if (values.help || !command) return (print(view.help(HELP)), 0);
 
 	if (command === "check") {
 		const report = await reading((onProgress) =>
@@ -92,16 +95,7 @@ async function main(): Promise<number> {
 		);
 		const failed = !report.ok || (values.strict && report.warnings > 0);
 		if (values.json) json(report);
-		else {
-			printIssues(report.issues);
-			print(
-				`${report.issues.length ? "\n" : ""}${report.pages} pages, ${report.errors} errors, ${report.warnings} warnings`,
-			);
-			if (report.skipped)
-				print(
-					`${report.skipped} more pages of the sitemap were not read. Read them all with --max ${(limit(values.max) ?? 500) + report.skipped}`,
-				);
-		}
+		else print(view.check(report, { ...context(), target: argument ?? values.target }));
 		return failed ? 1 : 0;
 	}
 	if (command === "diff") {
@@ -117,55 +111,20 @@ async function main(): Promise<number> {
 			}),
 		);
 		if (values.json) json(result);
-		else {
-			printIssues(result.issues);
-			if (result.issues.length) print("");
-			for (const { path, field, before, after } of result.changes.slice(0, 20)) {
-				print(`${styleText("cyan", "changed")} ${styleText("bold", path)} ${field}`);
-				print(styleText("dim", `      ${JSON.stringify(before)}\n      ${JSON.stringify(after)}`));
-			}
-			if (result.changes.length > 20) print(`…and ${result.changes.length - 20} more. See them with --json`);
-			print(
-				`${result.changes.length ? "\n" : ""}${result.compared} pages compared, ${result.errors} errors, ${result.warnings} warnings, ${result.changes.length} texts changed, ${result.added.length} new pages`,
-			);
-		}
+		else print(view.diff(result, { ...context(), target: `${argument} → ${second ?? values.target ?? "the build"}` }));
 		return !result.ok || (values.strict && result.warnings > 0) ? 1 : 0;
 	}
 	if (command === "explain") {
 		if (!argument) throw new Error("Which page? For example: anyseo explain /about");
 		const page = await reading((onProgress) => explain(argument, { root, target: values.target, onProgress }));
-		if (values.json) return (json(page), page.found ? 0 : 1);
-		if (!page.found)
-			return (print(`${page.path} is not in the site.${page.inSitemap ? " The sitemap lists it." : ""}`), 1);
-		const row = (name: string, value: unknown) =>
-			print(`${styleText("dim", name.padEnd(13))}${value ?? styleText("yellow", "none")}`);
-		print(styleText("bold", page.path));
-		row("defined in", page.file ? `${page.file}  ${page.route}` : undefined);
-		row(
-			"indexable",
-			page.indexable
-				? "yes"
-				: `no${page.noindexFrom ? `, from ${page.noindexFrom}` : page.redirect ? `, redirects to ${page.redirect}` : ""}`,
-		);
-		row("in sitemap", page.inSitemap ? "yes" : "no");
-		row("title", page.head?.title);
-		row("description", page.head?.description);
-		row("canonical", page.head?.canonical);
-		for (const issue of page.issues)
-			print(
-				`${issue.severity === "error" ? styleText("red", "error") : styleText("yellow", "warn ")} ${issue.code} ${issue.message}`,
-			);
-		return 0;
+		if (values.json) json(page);
+		else print(view.explain(page, { ...context(), target: values.target ?? (isUrl(argument) ? argument : undefined) }));
+		return page.found ? 0 : 1;
 	}
 	if (command === "init") {
 		const result = await init({ root, framework: values.framework, agents: values.agents, dryRun: values["dry-run"] });
 		if (values.json) return (json(result), 0);
-		for (const file of result.written)
-			print(`${styleText("green", values["dry-run"] ? "would write" : "wrote")} ${file}`);
-		for (const file of result.kept) print(`${styleText("dim", "kept")} ${file}`);
-		print("\nNext");
-		for (const step of [result.install, ...result.next, "Your typecheck now names each route without SEO."])
-			if (step) print(`  ${step}`);
+		print(view.init(result, context()));
 		return 0;
 	}
 	if (command === "emit") {
@@ -185,7 +144,7 @@ async function main(): Promise<number> {
 		if (!app) throw new Error(`${values.app} does not export "app".`);
 		const files = await emit(app, values.out ? resolve(root, values.out) : findOutput(root), { html: values.html });
 		if (values.json) json({ files });
-		else print(`${files.length} files: ${files.slice(0, 5).join(", ")}${files.length > 5 ? "…" : ""}`);
+		else print(view.emit(files));
 		return 0;
 	}
 	if (command === "mcp") {
@@ -202,7 +161,7 @@ main().then(
 	(error: Error) => {
 		// Whoever asked for JSON reads it from one place, whatever happened.
 		if (process.argv.includes("--json")) print(JSON.stringify({ error: error.message }, null, 2));
-		else process.stderr.write(`anyseo: ${error.message}\n`);
+		else process.stderr.write(`${viewFor(process.stderr).error(error.message)}\n`);
 		process.exitCode = 2;
 	},
 );
