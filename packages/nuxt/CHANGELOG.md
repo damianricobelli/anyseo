@@ -1,5 +1,13 @@
 # @anyseo/nuxt
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [f6d41ce]
+  - @anyseo/core@0.3.0
+  - @anyseo/vue@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes
