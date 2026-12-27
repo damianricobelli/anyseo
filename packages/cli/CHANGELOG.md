@@ -1,5 +1,14 @@
 # @anyseo/cli
 
+## 0.2.1
+
+### Patch Changes
+
+- ba4932e: `check`, `diff` and `explain` show their progress while they read a running site, and read it faster. A pipe, CI and `--json` still get the report alone.
+  
+  When pages of the sitemap are left out, the message gives the exact `--max` that reads them all.
+- @anyseo/core@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
