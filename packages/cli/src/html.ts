@@ -62,5 +62,6 @@ export function readHead(html: string): Head {
 		},
 	});
 	parser.end(html);
-	return head;
+	// A piece of a string keeps the whole string in memory: a copy lets go of the page's HTML.
+	return structuredClone(head);
 }

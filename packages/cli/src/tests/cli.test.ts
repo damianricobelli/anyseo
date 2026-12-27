@@ -4,6 +4,8 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { audit, isNoIndex } from "../audit";
 import { check, diff, explain } from "../commands";
@@ -39,6 +41,24 @@ test("a clean folder passes, and an icon's title is not the page's", async () =>
 		"dist/sitemap.xml": sitemap("/", "/about"),
 	});
 	expect(await check({ root })).toMatchObject({ ok: true, pages: 2, issues: [] });
+});
+
+test("what a page says does not keep its HTML in memory", () => {
+	setFlagsFromString("--expose-gc");
+	const gc: () => void = runInNewContext("gc");
+	const used = () => {
+		gc();
+		return process.memoryUsage().heapUsed / 1024 / 1024;
+	};
+	const before = used();
+	const heads = Array.from({ length: 200 }, (_, page) => {
+		const body = html(`The title of the page number ${page}`, `/${page}`, `<!-- ${"-".repeat(256 * 1024)} -->`);
+		// As it arrives from a server: one flat string.
+		return readHead(Buffer.from(body).toString("utf8"));
+	});
+	// 200 pages of 256 KB are 50 MB.
+	expect(used() - before).toBeLessThan(10);
+	expect(heads).toHaveLength(200);
 });
 
 test("a sitemap that writes the URL in another way than the canonical", async () => {
