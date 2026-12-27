@@ -11,7 +11,8 @@ import { compare } from "../compare";
 import { readHead } from "../html";
 import { FRAMEWORKS, type Framework, init } from "../init";
 import { handle } from "../mcp";
-import { readRobots, readSitemap } from "../read";
+import { progress } from "../progress";
+import { type Progress, readRobots, readSitemap } from "../read";
 
 const run = promisify(execFile);
 const project = async (files: Record<string, string>) => {
@@ -523,4 +524,28 @@ test("languages: codes that do not exist, and a document in another one", () => 
 	const report = (lang: string) => audit({ partial: false, sitemap: ["/es"], pages: [page(lang)] });
 	expect(report("en").issues).toMatchObject([{ code: "SEO020", evidence: { lang: "en", hreflang: "es" } }]);
 	expect(report("es-AR").issues).toEqual([]);
+});
+
+test("progress: every page is counted, and the last one closes the count", async () => {
+	const steps: Progress[] = [];
+	await check({ root: await project({}), target: origin, onProgress: (step) => steps.push({ ...step }) });
+	expect(steps[0]).toEqual({ origin, done: 0, total: 0 });
+	expect(steps.map((step) => step.done)).toEqual(steps.map((_, index) => index));
+	expect(steps.at(-1)?.done).toBe(steps.at(-1)?.total);
+});
+
+test("progress: one line for a person, nothing for a pipe or CI", () => {
+	const written: string[] = [];
+	const out = { isTTY: true, columns: 60, write: (text: string) => written.push(text) > 0 };
+	const step = { origin: "https://acme.com", done: 12, total: 500, path: `/${"long".repeat(40)}` };
+	const line = progress(out as never, {});
+	line.update?.(step);
+	line.stop();
+	// biome-ignore lint/suspicious/noControlCharactersInRegex: the codes of the terminal are what it removes
+	const plain = (written[0] as string).replace(/\x1b\[[\d;]*[A-Za-z]|\r/g, "");
+	expect(plain).toContain("Reading https://acme.com  12/500 pages");
+	expect(plain.length).toBeLessThan(60);
+	expect(written.at(-1)).toBe("\r\x1b[2K");
+	expect(progress(out as never, { CI: "true" }).update).toBeUndefined();
+	expect(progress({ ...out, isTTY: false } as never, {}).update).toBeUndefined();
 });

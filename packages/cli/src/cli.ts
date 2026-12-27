@@ -3,8 +3,9 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, styleText } from "node:util";
 import type { Issue } from "./audit";
-import { check, diff, explain } from "./commands";
+import { check, diff, explain, type Options } from "./commands";
 import { FRAMEWORKS, init } from "./init";
+import { progress } from "./progress";
 
 const HELP = `anyseo: one definition per page, checked against what the site publishes
 
@@ -39,6 +40,16 @@ const limit = (value?: string) => {
 	return Number(value);
 };
 const print = (text: string) => process.stdout.write(`${text}\n`);
+
+/** Shows how the crawl goes, and leaves no trace of it before the report or an error. */
+const reading = async <T>(work: (onProgress?: Options["onProgress"]) => Promise<T>) => {
+	const line = progress();
+	try {
+		return await work(line.update);
+	} finally {
+		line.stop();
+	}
+};
 
 const printIssues = (issues: readonly Issue<string>[]) => {
 	for (const issue of issues) {
@@ -76,11 +87,9 @@ async function main(): Promise<number> {
 	if (values.help || !command) return (print(HELP), 0);
 
 	if (command === "check") {
-		const report = await check({
-			root,
-			target: argument ?? values.target,
-			max: limit(values.max),
-		});
+		const report = await reading((onProgress) =>
+			check({ root, target: argument ?? values.target, max: limit(values.max), onProgress }),
+		);
 		const failed = !report.ok || (values.strict && report.warnings > 0);
 		if (values.json) json(report);
 		else {
@@ -88,19 +97,25 @@ async function main(): Promise<number> {
 			print(
 				`${report.issues.length ? "\n" : ""}${report.pages} pages, ${report.errors} errors, ${report.warnings} warnings`,
 			);
-			if (report.skipped) print(`${report.skipped} more pages of the sitemap were not read. Read them with --max`);
+			if (report.skipped)
+				print(
+					`${report.skipped} more pages of the sitemap were not read. Read them all with --max ${(limit(values.max) ?? 500) + report.skipped}`,
+				);
 		}
 		return failed ? 1 : 0;
 	}
 	if (command === "diff") {
 		if (!argument) throw new Error("Compare with what? For example: anyseo diff https://acme.com");
-		const result = await diff({
-			root,
-			before: argument,
-			after: second ?? values.target,
-			allow: values.allow,
-			max: limit(values.max),
-		});
+		const result = await reading((onProgress) =>
+			diff({
+				root,
+				before: argument,
+				after: second ?? values.target,
+				allow: values.allow,
+				max: limit(values.max),
+				onProgress,
+			}),
+		);
 		if (values.json) json(result);
 		else {
 			printIssues(result.issues);
@@ -118,7 +133,7 @@ async function main(): Promise<number> {
 	}
 	if (command === "explain") {
 		if (!argument) throw new Error("Which page? For example: anyseo explain /about");
-		const page = await explain(argument, { root, target: values.target });
+		const page = await reading((onProgress) => explain(argument, { root, target: values.target, onProgress }));
 		if (values.json) return (json(page), page.found ? 0 : 1);
 		if (!page.found)
 			return (print(`${page.path} is not in the site.${page.inSitemap ? " The sitemap lists it." : ""}`), 1);

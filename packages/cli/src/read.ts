@@ -136,15 +136,28 @@ export async function readFolder(directory: string): Promise<Snapshot> {
 	};
 }
 
+/** How far the crawl is. `total` grows while it finds new links. */
+export interface Progress {
+	origin: string;
+	done: number;
+	total: number;
+	/** The page it just read. */
+	path?: string;
+}
+/** Enough to be quick, and few enough for a small server. */
+const AT_ONCE = 10;
+
 /** `live` has the origins of the site this one replaces: a redirect to them stays inside the site. */
 export async function readSite(
 	base: string,
 	max = 500,
 	also: readonly string[] = [],
 	live: readonly (string | undefined)[] = [],
+	onProgress: (progress: Progress) => void = () => {},
 ): Promise<Snapshot> {
 	if (!URL.canParse(base)) throw new Error(`${base} is not a URL.`);
 	let { origin } = new URL(base);
+	onProgress({ origin, done: 0, total: 0 });
 	const read = async (url: URL | string) => {
 		const response = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
 		const bytes = Buffer.from(await response.arrayBuffer());
@@ -265,7 +278,22 @@ export async function readSite(
 	};
 	// Links keep their query out: only the canonical decides which queries are pages.
 	const clean = (url: URL) => toPath(url.pathname);
-	while (queue.length) await Promise.all(queue.splice(0, 8).map(visit));
+	const active = new Set<Promise<void>>();
+	let done = 0;
+	while (queue.length || active.size) {
+		while (queue.length && active.size < AT_ONCE) {
+			const path = queue.shift() as string;
+			const job = visit(path).then(() => {
+				active.delete(job);
+				done++;
+				onProgress({ origin, done, total: done + active.size + queue.length, path });
+			});
+			active.add(job);
+		}
+		await Promise.race(active);
+	}
+	// They arrive in any order, and the report should not change from one run to the next.
+	pages.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 	return {
 		pages,
 		partial: false,

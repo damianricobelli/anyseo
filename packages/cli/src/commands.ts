@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { audit, type Issue, noIndexFrom, type Report, type Snapshot, toPath } from "./audit";
 import { type Comparison, compare } from "./compare";
-import { findOutput, isUrl, readFolder, readSite, requirePages } from "./read";
+import { findOutput, isUrl, type Progress, readFolder, readSite, requirePages } from "./read";
 import { type Definition, findDefinitions, locate } from "./source";
 
 export interface Options {
@@ -11,11 +11,17 @@ export interface Options {
 	/** The project, to find where each page is defined. */
 	root: string;
 	max?: number;
+	/** Called while it reads a running site. */
+	onProgress?: (progress: Progress) => void;
 }
 const originOf = (url?: string) => (url && URL.canParse(url) ? new URL(url).origin : undefined);
 
-async function read({ target, root, max }: Options, also?: string[], live?: (string | undefined)[]): Promise<Snapshot> {
-	if (target && isUrl(target)) return requirePages(await readSite(target, max, also, live), target);
+async function read(
+	{ target, root, max, onProgress }: Options,
+	also?: string[],
+	live?: (string | undefined)[],
+): Promise<Snapshot> {
+	if (target && isUrl(target)) return requirePages(await readSite(target, max, also, live, onProgress), target);
 	const folder = target ? resolve(root, target) : findOutput(root);
 	if (!existsSync(folder)) throw new Error(`There is no folder ${folder}. Pass a folder with HTML, or a URL.`);
 	return requirePages(await readFolder(folder), folder);
@@ -77,12 +83,12 @@ export interface DiffOptions extends Omit<Options, "target"> {
 	/** Paths that change on purpose. A final `*` takes everything under them. */
 	allow?: string[];
 }
-export async function diff({ before, after, allow, root, max }: DiffOptions): Promise<Comparison> {
-	const old = await read({ target: before, root, max });
+export async function diff({ before, after, allow, root, max, onProgress }: DiffOptions): Promise<Comparison> {
+	const old = await read({ target: before, root, max, onProgress });
 	const [next, definitions] = await Promise.all([
 		// A page that nobody links any more is found only by asking for it.
 		read(
-			{ target: after, root, max },
+			{ target: after, root, max, onProgress },
 			old.pages.map((page) => {
 				const written = page.head?.canonicals[0] ?? page.path;
 				if (toPath(written) !== page.path || !URL.canParse(written, "https://site.invalid")) return page.path;
