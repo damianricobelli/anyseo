@@ -24,6 +24,23 @@ const app = site.app([about]);
 app.fetch(request); // answers /sitemap.xml and /robots.txt
 ```
 
+## Languages
+
+Every version of a page links to all the others, in the head and in the sitemap. The language can be a parameter of the route, or only in the URL:
+
+```ts
+const site = defineSite({
+	url: "https://acme.com",
+	name: "Acme",
+	locales: ["en", "es"],
+	defaultLocale: "en",
+	locale: () => currentLocale(), // the language being read
+	localize: (url, locale) => (locale === "en" ? url : url.replace("acme.com", `acme.com/${locale}`)),
+});
+```
+
+`localize` can write a prefix, a domain per language or a translated path. See [Languages](https://anyseo.vercel.app/docs/v0/tanstack/languages/).
+
 It runs wherever `Request` and `Response` exist: Node.js, Bun, Deno, Workers.
 
 [Get started](https://anyseo.vercel.app/docs/) · [API](https://anyseo.vercel.app/docs/v0/core/)
