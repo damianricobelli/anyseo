@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { promisify } from "node:util";
+import { promisify, stripVTControlCharacters } from "node:util";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { afterAll, beforeAll, expect, test } from "vitest";
@@ -16,6 +16,9 @@ import { handle } from "../mcp";
 import { progress } from "../progress";
 import { type Progress, readRobots, readSitemap } from "../read";
 import { locate } from "../source";
+import { viewFor } from "../view";
+import { plain } from "../view/plain";
+import { pretty } from "../view/pretty";
 
 const run = promisify(execFile);
 const project = async (files: Record<string, string>) => {
@@ -585,4 +588,69 @@ test("the file of a page whose route does not have the language", () => {
 	expect(locate(definitions, "/es-419/about")?.route).toBe("/about");
 	expect(locate(definitions, "/pt-BR")?.route).toBe("/");
 	expect(locate(definitions, "/team/about")).toBeUndefined();
+});
+
+const found = (count: number, title = "Home") => ({
+	ok: false,
+	pages: 100,
+	errors: count,
+	warnings: 1,
+	skipped: 40,
+	issues: [
+		{
+			code: "SEO007",
+			rule: "duplicate-title" as const,
+			severity: "warning" as const,
+			path: "/blog/a",
+			message: "Another page has the same title.",
+			fix: "Give each page its own title.",
+			evidence: { title, others: ["/blog/b", "/blog/c"] },
+		},
+		...Array.from({ length: count }, (_, page) => ({
+			code: "SEO002",
+			rule: "missing-description" as const,
+			severity: "error" as const,
+			path: `/docs/api/${page}`,
+			message: "The page can be indexed and has no description.",
+			fix: "Define a description, or set index: false.",
+		})),
+	],
+});
+const shown = (columns: number, ...input: Parameters<ReturnType<typeof pretty>["check"]>) =>
+	stripVTControlCharacters(pretty(columns).check(...input));
+
+test("a person reads each problem once, with its pages under it", () => {
+	const text = shown(100, found(12), { target: "https://acme.com", took: 65_000 });
+	expect(text.match(/can be indexed and has no description/g)).toHaveLength(1);
+	expect(text).toContain("/docs/api/4");
+	expect(text).not.toContain("/docs/api/5");
+	expect(text).toContain("… and 7 more");
+	expect(text).toMatch(/SEO002 │ Missing description +│ +12 │ \/docs\/api/);
+	expect(text).toContain("“Home”, also in /blog/b and 1 more");
+	expect(text).toContain("100 pages read in 1m 5s");
+	expect(text).toContain("87% without problems");
+	expect(text).toContain("--max 540");
+	expect(text).toContain("anyseo explain https://acme.com/");
+	expect(shown(100, found(12), { all: true })).toContain("/docs/api/11");
+});
+
+test("the report fits the terminal, however narrow", () => {
+	// A command is there to be copied: it is never cut.
+	for (const columns of [48, 80, 200])
+		for (const line of shown(columns, found(12), { target: "https://acme.com" }).split("\n"))
+			if (!line.includes("anyseo explain")) expect(line.length).toBeLessThanOrEqual(columns);
+});
+
+test("a title of the site cannot send codes to the terminal", () => {
+	const text = pretty(100).check(found(1, "\x1b]0;owned\x07\x1b[2J\rHome\nPassed"), {});
+	expect(text).not.toContain("\x1b]0;");
+	expect(text).not.toContain("\x1b[2J");
+	expect(text).toContain("Home Passed");
+});
+
+test("color and tables only for a person, or when asked", () => {
+	expect(viewFor({ isTTY: false, columns: 80 }, {})).toBe(plain);
+	expect(viewFor({ isTTY: true, columns: 80 }, { TERM: "dumb" })).toBe(plain);
+	expect(viewFor({ isTTY: true, columns: 80 }, {})).not.toBe(plain);
+	expect(viewFor({ isTTY: false, columns: 80 }, { FORCE_COLOR: "1" })).not.toBe(plain);
 });

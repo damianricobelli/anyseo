@@ -16,7 +16,9 @@ npx @anyseo/cli check dist                   # a folder
 npx @anyseo/cli check https://acme.com       # a running site
 ```
 
-It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`: it says how many pages of the sitemap it left out. While it reads, the terminal shows how many pages it has done. A pipe or CI only gets the report.
+It finds the build folder by itself. With a URL it follows the sitemap and the links, up to 500 pages. Change that with `--max`: it says how many pages of the sitemap it left out. While it reads, the terminal shows how many pages it has done.
+
+In a terminal, the report groups the pages of each problem and shows the first five: `--all` shows every one. A pipe or CI gets one line per problem and page, easy to search and to cut. `FORCE_COLOR=1` asks for the terminal's report there too, and `NO_COLOR=1` takes the colors out.
 
 With a domain per language, it reads the pages of the domain you give it. Check each one.
 
