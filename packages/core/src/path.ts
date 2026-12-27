@@ -64,10 +64,11 @@ export const isDynamic = (route: string, except: readonly string[] = []) =>
 export const hasKey = (route: string, wanted: readonly string[]) =>
 	keys(route).find((part) => wanted.includes(part.key))?.key;
 
-/** Fill a route pattern: `/blog/[slug]` + `{ slug: "a b" }` → `/blog/a%20b`. */
-export function build(route: string, params: Record<string, unknown> = {}): string {
+/** Fill a route pattern: `/blog/[slug]` + `{ slug: "a b" }` → `/blog/a%20b`. `without` leaves one parameter out. */
+export function build(route: string, params: Record<string, unknown> = {}, without?: string): string {
 	const fill = (part: string | Segment): string => {
 		if (typeof part === "string") return part;
+		if (part.key === without) return "";
 		const value = params[part.key];
 		if (value == null || value === "" || (Array.isArray(value) && !value.length)) {
 			// Every router but Next also matches `/files` with an empty catch-all, and there it is the page itself.
@@ -113,4 +114,11 @@ export function withLocale(route: string, params: Record<string, unknown>, key: 
 export const under = (site: string, path: string) => {
 	const { origin, pathname } = new URL(site);
 	return new URL(origin + pathname.replace(/\/+$/, "") + (path.startsWith("/") ? path : `/${path}`)).href;
+};
+
+/** The opposite of `under`: the path inside the site's folder. An address outside of it keeps its whole path. */
+export const below = (site: string, href: string) => {
+	const folder = new URL(site).pathname.replace(/\/+$/, "");
+	const { pathname, search } = new URL(href);
+	return (pathname.startsWith(`${folder}/`) ? pathname.slice(folder.length) : pathname) + search;
 };

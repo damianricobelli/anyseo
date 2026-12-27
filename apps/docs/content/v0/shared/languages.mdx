@@ -48,6 +48,73 @@ export const blogPost = site.page("{{/[locale]/blog/[slug]}}", {
 
 `false` means that the translation does not exist, so nobody links to it. Write every language: one left out does not compile.
 
+## The language in the URL and not in the route
+
+A middleware or the router can take the language out of the URL: `/es/privacy` reaches the route `/privacy`. Then two functions say what the route does not:
+
+```ts
+export const site = defineSite({
+	url: "https://acme.com",
+	name: "Acme",
+	locales: ["en", "es"],
+	defaultLocale: "en",
+	locale: () => currentLocale(), // the language being read
+	localize: (url, locale) => (locale === "en" ? url : url.replace("acme.com", `acme.com/${locale}`)),
+});
+
+export const privacy = site.page("/privacy", { meta: (_: void, { locale }) => texts[locale] });
+```
+
+- `localize` gets the page's URL with no language in it, and returns its address in one: a text or a `URL`. The canonical, hreflang, `x-default` and the sitemap, with one entry per language, all come from it.
+- `locale` is called on every read, so it can follow the request. The sitemap never calls it: it asks for each language.
+
+Your i18n library probably has both. With Paraglide, for example:
+
+```ts
+import { getLocale, localizeUrl } from "./paraglide/runtime";
+
+locale: () => getLocale(),
+localize: (url, locale) => localizeUrl(url, { locale }),
+```
+
+What `localize` returns is used as it is, so it covers any way to write an address:
+
+| | |
+| --- | --- |
+| A domain per language | `url.replace("acme.com", domains[locale])` |
+| Translated paths | `/${locale}${paths[locale][new URL(url).pathname]}` |
+| A final slash only in some pages | Return it in those: `/es/` and `/es/privacy` |
+
+Addresses that depend on the data still go in `alternates`. A path there is one of your routes, with no language: `localize` writes the rest.
+
+With a domain per language, link with `page.url()`, because a path does not say the domain. One sitemap lists every domain, and Google asks you to verify all of them in Search Console.
+
+<Only is="next">
+In Next, keep the language in the route, as `app/[locale]`: reading it from the request is asynchronous, and `locale` is not. `localize` still helps when the address is not the route's, such as a default language without a prefix.
+
+</Only>
+<Only is="nuxt vue angular">
+If only the component knows the language, pass it there: `privacy.useSeo(() => ({ locale: … }))`.
+
+</Only>
+<Only is="svelte">
+If only the component knows the language, pass it there: `<privacy.Seo {locale} />`.
+
+</Only>
+<Only is="astro">
+`Astro.currentLocale` only exists in the page, so pass it there instead of `locale` in `defineSite`: `privacy.head({ locale })`.
+
+</Only>
+A route that has the parameter keeps using it.
+
+## Social networks
+
+`og:locale` always names a country, so a language alone takes its main one: `en` is `en_US`, `es` is `es_ES`, and `es-419` is `es_LA`. Change it by language:
+
+```ts
+defineSite({ …, ogLocale: { es: "es_MX" } });
+```
+
 ## The language of the document
 
 <Only is="nuxt vue angular">
@@ -117,6 +184,8 @@ Leave the language out and every version is listed:
 ```ts
 blogPost.list(async () => (await getPosts()).map((post) => ({ params: { slug: post.slugs.en }, data: { post } })));
 ```
+
+When the texts of each language are different data, list them one by one: an entry takes the language in its `params`, or in `locale` if the route does not have it.
 
 ## A route per language
 

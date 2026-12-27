@@ -1,6 +1,6 @@
 import { createApp, LOCALE_KEYS } from "./app";
 import { fail } from "./dev";
-import { build, hasKey, under, withLocale } from "./path";
+import { below, build, hasKey, under, withLocale } from "./path";
 import type {
 	AnyPage,
 	Defaults,
@@ -28,6 +28,22 @@ function robotsOf(indexable: boolean, { image, snippet, video }: Preview, other?
 	return [!indexable && "noindex", ...(shown || []), other].filter(Boolean).join(", ");
 }
 
+/** Where Open Graph does not follow the usual codes. */
+const OPEN_GRAPH: Record<string, string> = { "es-419": "es_LA", ar: "ar_AR", no: "nb_NO" };
+/** `pt-BR` → `pt_BR`. Open Graph always names a country, so a language alone takes its main one: `en` → `en_US`. */
+function openGraph(locale: string): string {
+	if (OPEN_GRAPH[locale]) return OPEN_GRAPH[locale];
+	try {
+		const { language, region } = new Intl.Locale(locale).maximize();
+		// A region with digits is not a country: `en-001` is English for the whole world.
+		if (region && /\d/.test(region) && language !== locale) return openGraph(language);
+		if (region && !/\d/.test(region)) return `${language}_${region}`;
+	} catch {
+		// Not a language code: `anyseo check` says so.
+	}
+	return locale.replace("-", "_");
+}
+
 /** The images that structured data names, wherever it does: a product can have several. */
 const imagesOf = (nodes: Meta["schema"]) =>
 	(nodes ?? []).flatMap((node) => [node.image].flat()).filter((image) => typeof image === "string");
@@ -51,7 +67,7 @@ function tagsOf(head: Omit<Resolved, "tags">, meta: Meta, config: SiteConfig<str
 	property("og:type", meta.type ?? config.type ?? "website");
 	property("og:url", head.canonical ?? head.url);
 	property("og:site_name", config.name);
-	property("og:locale", locale?.replace("-", "_"));
+	property("og:locale", locale && (config.ogLocale?.[locale] ?? openGraph(locale)));
 	if (head.image) {
 		property("og:image", head.image.url);
 		property("og:image:alt", head.image.alt);
@@ -85,8 +101,23 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 	function page(route: string, definition: Loose): AnyPage {
 		const locales = site.locales ?? [];
 		const localeKey = locales.length ? hasKey(route, LOCALE_KEYS) : undefined;
-		const path = (params?: Loose) => slash(build(route, params)) as Path;
-		const url = (params?: Loose) => absolute(path(params));
+		const localize = locales.length ? site.localize?.bind(site) : undefined;
+		/** The language to read in: the one asked for, the route's own parameter, or what the site says. */
+		const reading = (params: Loose, asked?: string): string | undefined =>
+			asked ?? (localeKey ? params[localeKey] : locales.length ? site.locale?.() : undefined) ?? site.defaultLocale;
+		const speaking = (params: Loose, locale?: string) =>
+			localeKey && locale ? withLocale(route, params, localeKey, locale, site.defaultLocale) : params;
+		/** The address of a route's path in one language. */
+		const address = (path: string, locale?: string): Url => {
+			const plain = absolute(slash(path));
+			return localize && locale ? (new URL(absolute(String(localize(plain, locale)))).href as Url) : plain;
+		};
+		const url = (params: Loose = {}, asked?: string): Url =>
+			localize
+				? address(build(route, params, localeKey), reading(params, asked))
+				: address(build(route, speaking(params, asked)));
+		const path = (params: Loose = {}, asked?: string) =>
+			(localize ? below(site.url, url(params, asked)) : slash(build(route, speaking(params, asked)))) as Path;
 		const self: AnyPage & { list: unknown } = {
 			route,
 			definition: definition as AnyPage["definition"],
@@ -95,23 +126,23 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 			list: (entries: unknown) => ({ route, listed: true, page: self, entries }),
 			resolve(input: Loose = {}) {
 				const params = input.params ?? {};
-				const address = new URL(url(params));
+				let locale = reading(params, input.locale);
+				const main = new URL(url(params, input.locale));
 				const search: Record<string, string> = {};
 				for (const key of definition.search ?? []) {
 					const value = input.search?.[key];
 					if (value == null || value === "") continue;
 					search[key] = String(value);
-					address.searchParams.set(key, String(value));
+					main.searchParams.set(key, String(value));
 				}
-				const own = address.href as Url;
+				const own = main.href as Url;
 				const find = (locale?: string): Loose | undefined =>
 					typeof definition.alternates === "function"
 						? definition.alternates(input.data, { params, url: own, locale, search })
 						: definition.alternates;
-				let locale: string | undefined = (localeKey && params[localeKey]) ?? site.defaultLocale;
 				const others = find(locale);
 				// With a route per language, the page speaks the one whose path is its own.
-				if (!localeKey && others)
+				if (!localeKey && !localize && others)
 					locale =
 						locales.find((lang) => typeof others[lang] === "string" && absolute(slash(others[lang])) === url(params)) ??
 						locale;
@@ -121,15 +152,16 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 					: definition.meta) as LooseMeta as Meta;
 				const indexable = meta.index !== false && site.indexable !== false;
 				const heading = typeof meta.title === "string" ? meta.title : meta.title.absolute;
-				const main =
+				const other =
 					meta.canonical && URL.canParse(meta.canonical) ? (new URL(meta.canonical).href as Url) : meta.canonical;
-				const canonical = indexable ? (main ?? own) : undefined;
+				const canonical = indexable ? (other ?? own) : undefined;
 				const image = meta.image ?? site.image;
 
 				const languages: Record<string, string> = {};
-				if (indexable && canonical === own && locales.length && (localeKey || others)) {
+				if (indexable && canonical === own && locales.length && (localeKey || localize || others)) {
 					// Parameters for one language and nothing for another would give it the address of a page that is not there.
-					const changes = localeKey && locales.some((lang) => others?.[lang] && typeof others[lang] === "object");
+					const changes =
+						(localeKey || localize) && locales.some((lang) => others?.[lang] && typeof others[lang] === "object");
 					for (const lang of locales) {
 						const there = others?.[lang];
 						if (changes && there === undefined)
@@ -138,9 +170,9 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 								`The alternates of ${route} have parameters for some languages and nothing for "${lang}".`,
 							);
 						if (lang === locale) languages[lang] = own;
-						else if (typeof there === "string") languages[lang] = absolute(slash(there));
-						else if (there !== false && localeKey)
-							languages[lang] = url(withLocale(route, { ...params, ...there }, localeKey, lang, site.defaultLocale));
+						else if (typeof there === "string") languages[lang] = address(there, lang);
+						else if (there !== false && (localeKey || localize))
+							languages[lang] = url(speaking({ ...params, ...there }, lang), lang);
 					}
 					const first = site.defaultLocale && languages[site.defaultLocale];
 					if (Object.keys(languages).length < 2) for (const lang in languages) delete languages[lang];
@@ -164,7 +196,10 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
 					...(locale && { locale }),
 					languages,
 				};
-				return { ...head, tags: tagsOf(head, meta, site, localeKey || others ? locale : undefined) };
+				return {
+					...head,
+					tags: tagsOf(head, meta, site, localeKey || localize || site.locale || others ? locale : undefined),
+				};
 			},
 		};
 		return Object.assign(self, native(self));
@@ -183,14 +218,14 @@ export function createSite<R, L extends string = never, N extends Native = Nativ
  */
 export function resolveOr(
 	page: AnyPage,
-	input: { params?: unknown; data?: unknown; search?: unknown },
+	input: { params?: unknown; data?: unknown; search?: unknown; locale?: string | undefined },
 	name: string,
 ): Resolved {
 	try {
 		return page.resolve(input);
 	} catch (error) {
 		if (input.data != null) throw error;
-		const url = page.url(input.params);
+		const url = page.url(input.params, input.locale);
 		return {
 			title: name,
 			heading: name,

@@ -22,3 +22,19 @@ test("descriptors", () => {
 test("a failed loader leaves the site name and no noindex", () => {
 	expect(post.meta({ params: { slug: "a" }, loaderData: undefined })).toEqual([{ title: "Acme" }]);
 });
+
+test("the language in the URL and not in the route", () => {
+	const world = defineSite({
+		url: "https://acme.com",
+		name: "Acme",
+		locales: ["en", "es"],
+		defaultLocale: "en",
+		locale: () => "es",
+		localize: (url, locale) => (locale === "en" ? url : url.replace("acme.com", `acme.com/${locale}`)),
+	});
+	const about = world.page("/about" as never, { meta: { title: "A", description: "d" } }) as any;
+	const tags = about.meta({ params: {} });
+	expect(tags).toContainEqual({ tagName: "link", rel: "canonical", href: "https://acme.com/es/about" });
+	expect(tags).toContainEqual({ tagName: "link", rel: "alternate", href: "https://acme.com/about", hrefLang: "en" });
+	expect(tags).toContainEqual({ property: "og:locale", content: "es_ES" });
+});

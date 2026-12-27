@@ -35,3 +35,17 @@ test("route types: pages only, with their parameters", () => {
 		`\t\t\t"/docs/[...path]": { "path"?: string };`,
 	]);
 });
+
+test("the language can come from Astro and not from the route", () => {
+	const world = defineSite({
+		url: "https://acme.com",
+		name: "Acme",
+		locales: ["en", "es"],
+		defaultLocale: "en",
+		localize: (url, locale) => url.replace("acme.com", `acme.com/${locale}`),
+	});
+	const guide = world.page("/guide", { meta: { title: "G", description: "d" } });
+	expect(guide.head({ locale: "es" })).toContain('rel="canonical" href="https://acme.com/es/guide"');
+	// @ts-expect-error language not declared
+	guide.head({ locale: "fr" });
+});

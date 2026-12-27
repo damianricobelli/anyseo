@@ -16,6 +16,9 @@ description: "Everything {{package}} exports: defineSite, site.page, site.app, t
 | `image` | `{ url, alt, width?, height? }` for pages that have none |
 | `type` | The default `og:type`. Without it, `website` |
 | `locales`, `defaultLocale` | See [Languages](/docs/languages/) |
+| `locale` | `() => language`, the one being read when the route does not say it. See [Languages](/docs/languages/) |
+| `localize` | `(url, locale) => address`, how a page's address is written in each language |
+| `ogLocale` | The `og:locale` of a language, like `{ es: "es_MX" }` |
 | `trailingSlash` | The same as in your framework |
 | `indexable` | `false` in previews |
 | `twitter` | The site's account, like `@acme` |
@@ -36,9 +39,9 @@ description: "Everything {{package}} exports: defineSite, site.page, site.app, t
 
 | | |
 | --- | --- |
-| `page.path(params)` | The path, for links |
-| `page.url(params)` | The absolute URL |
-| `page.resolve({ params, data, search })` | The head as data |
+| `page.path(params, locale?)` | The path, for links |
+| `page.url(params, locale?)` | The absolute URL |
+| `page.resolve({ params, data, search, locale })` | The head as data |
 | `page.list(entries)` | Its URLs, for `site.app` |
 <Only is="next">
 | `page.metadata(load?)` | The `generateMetadata` of the page |
@@ -69,6 +72,7 @@ The same site with another `title`, `image`, `type` or `preview`.
 | Option | |
 | --- | --- |
 | `ignore` | Routes with no SEO on purpose |
+| `images` | `false` leaves the images out of the sitemap |
 | `robots` | `{ allow, disallow, rules }` |
 
 | | |

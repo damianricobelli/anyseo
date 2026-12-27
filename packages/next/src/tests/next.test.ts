@@ -53,3 +53,25 @@ test("structured data reads the parameters as the page has them, encoded", () =>
 	// Not an encoded value: it stays as it is.
 	expect(renderToStaticMarkup(named.JsonLd({ params: { name: "100%" } }))).toContain('"100%"');
 });
+
+test("a default language without a prefix, with the language in the route", async () => {
+	const world = defineSite({
+		url: "https://acme.com",
+		name: "Acme",
+		locales: ["en", "es"],
+		defaultLocale: "en",
+		localize: (url, locale) => (locale === "en" ? url : url.replace("acme.com", `acme.com/${locale}`)),
+	});
+	const guide = world.page("/[locale]/guide" as never, { meta: { title: "G", description: "d" } }) as any;
+	const languages = {
+		en: "https://acme.com/guide",
+		es: "https://acme.com/es/guide",
+		"x-default": "https://acme.com/guide",
+	};
+	const read = (locale: string) => guide.metadata()({ params: Promise.resolve({ locale }) });
+	expect(await read("en")).toMatchObject({ alternates: { canonical: languages.en, languages } });
+	expect(await read("es")).toMatchObject({
+		alternates: { canonical: languages.es, languages },
+		openGraph: { url: languages.es, locale: "es_ES" },
+	});
+});

@@ -42,16 +42,20 @@ type ParamNames<P extends string> = P extends `${string}:${infer N}/${infer Rest
  */
 export type RoutesOf<T> = { [P in Paths<T, "">]: { [N in ParamNames<P>]: string } };
 
-type Source<P, D> = () => ({} extends P ? { params?: P } : { params: P }) &
-	([D] extends [void] ? { data?: undefined } : { data: D | null | undefined }) & { search?: Record<string, string> };
-type SourceArgs<P, D> = {} extends ReturnType<Source<P, D>> ? [source?: Source<P, D>] : [source: Source<P, D>];
+type Source<P, D, L> = () => ({} extends P ? { params?: P } : { params: P }) &
+	([D] extends [void] ? { data?: undefined } : { data: D | null | undefined }) & {
+		search?: Record<string, string>;
+		locale?: L | undefined;
+	};
+type SourceArgs<P, D, L> =
+	{} extends ReturnType<Source<P, D, L>> ? [source?: Source<P, D, L>] : [source: Source<P, D, L>];
 /** What a page gains here. */
-export interface Extras<P, D> {
+export interface Extras<P, D, L = string> {
 	/** Call it in a constructor or field initializer. It follows the signals the function reads. */
-	useSeo: (...args: SourceArgs<P, D>) => void;
+	useSeo: (...args: SourceArgs<P, D, L>) => void;
 }
 export interface Native extends NativeBase {
-	type: Extras<this["params"], this["data"]>;
+	type: Extras<this["params"], this["data"], this["locale"]>;
 }
 
 const MARK = "data-anyseo";

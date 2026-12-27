@@ -55,3 +55,22 @@ test("the language of the page is the one of the document", () => {
 	expect(toUnhead(guide.resolve({ params: { locale: "es" } })).htmlAttrs).toMatchObject({ lang: "es" });
 	expect(toUnhead(post.resolve({ params: { slug: "a" }, data: { title: "A" } }))).not.toHaveProperty("htmlAttrs");
 });
+
+test("a language that is not in the route comes from what the page reads", () => {
+	let read = () => ({}) as ReturnType<typeof toUnhead>;
+	const world = bind<any>((input) => (read = input))({
+		url: "https://acme.com",
+		name: "A",
+		locales: ["en", "es"],
+		defaultLocale: "en",
+		localize: (url, locale) => url.replace("acme.com", `acme.com/${locale}`),
+	});
+	const now = { locale: "en" };
+	(world.page("/guide", { meta: { title: "A", description: "d" } }) as any).useSeo(() => ({ locale: now.locale }));
+	expect(read()).toMatchObject({ link: [{ href: "https://acme.com/en/guide" }, {}, {}, {}] });
+	now.locale = "es";
+	expect(read()).toMatchObject({
+		link: [{ href: "https://acme.com/es/guide" }, {}, {}, {}],
+		htmlAttrs: { lang: "es" },
+	});
+});

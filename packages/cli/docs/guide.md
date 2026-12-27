@@ -45,6 +45,7 @@ export const app = site.app(
 - Do not write a canonical: every page has one. Set `canonical` only when another URL is the main version.
 - List every page, drafts included, with its `data`. What is `index: false` stays out of the sitemap by itself.
 - `.list(false)` leaves a page with parameters out on purpose. `indexed: true` replaces `data` when loading it is too expensive.
+- `site.app(pages, { images: false })` leaves the images out of the sitemap, for those drawn on request.
 - `preview: { image: "large" }` in `defineSite` or in `meta` says what search may show. Do not write a robots tag by hand.
 - Query parameters that make a different page go in `search: ["page"]`. The rest never reach the canonical.
 
@@ -66,11 +67,20 @@ alternates: ({ post }: { post: Post }) => ({ en: { slug: post.slug }, es: post.s
 
 Write every language there. `false` means that the translation does not exist.
 
+When a middleware or the router takes the language out of the URL, so that `/es/privacy` reaches the route `/privacy`, do not add it to the route. Say it in `defineSite`:
+
+```ts
+locale: () => getLocale(), // the language being read, from your i18n library
+localize: (url, locale) => localizeUrl(url, { locale }), // the address in each language, used as it is
+```
+
+It covers prefixes, a domain per language, translated paths and a final slash only in some pages.
+
 `<html lang>` must be the language of the page. Nuxt, Vue and Angular get it from anyseo. In the others, write it in the root layout from the route's parameter.
 
 ## Structured data
 
-`schema: [product({ … })]`. The builders ask for what Google requires: `product` (one of `offers`, `review`, `aggregateRating`), `article`, `breadcrumbs`, `event`, `recipe`, `jobPosting`, `localBusiness`, `video`, `softwareApplication`, and for the home page `organization` and `webSite`. For anything else, `raw({ "@type": "…" })`.
+`schema: [product({ … })]`. The builders ask for what Google requires: `product` (one of `offers`, `review`, `aggregateRating`), `article`, `breadcrumbs`, `event`, `recipe`, `jobPosting`, `localBusiness`, `video`, `softwareApplication`, and for the home page `organization` and `webSite`. Never invent a review, a rating or a price to complete one: leave that type out. For anything else, `raw({ "@type": "…" })`.
 
 ```ts
 schema: [product({ name: "Chair", offers: { price: 290, currency: "USD", availability: "InStock" } })];

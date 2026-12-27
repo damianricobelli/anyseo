@@ -69,7 +69,7 @@ Property '"Route without SEO: /about"' is missing
 
 **Your loader feeds it.** `loader`, `useAsyncData`, `load`, `httpResource`, `getStaticPaths`: whatever your framework calls it, its result goes to the head and the sitemap. If a field can be empty, you are asked for a fallback.
 
-**Any number of languages.** Write `locales: ["en", "es", "ja", "pt-BR"]` and every version of a page links to all the others, in the head and in the sitemap. Forget the texts of one and it does not compile.
+**Any number of languages.** Write `locales: ["en", "es", "ja", "pt-BR"]` and every version of a page links to all the others, in the head and in the sitemap. Forget the texts of one and it does not compile. The language can be in the route, or only in the URL: a prefix, a domain or a translated path.
 
 **Rich results that Google accepts.** `product()`, `article()`, `breadcrumbs()` and the rest ask for what Google asks for, not only for what schema.org allows.
 

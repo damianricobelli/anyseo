@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { type Found, isPage, type Snapshot, toPath } from "./audit";
+import { type Found, hostOf, isPage, type Snapshot, toPath } from "./audit";
 import { readHead } from "./html";
 
 /** Where each framework leaves its HTML, most specific first. */
@@ -35,6 +35,7 @@ export function findOutput(root: string): string {
 
 /** For servers that send each visitor to the same site under another address: with www, or over https. */
 const bare = (host: string) => host.replace(/^www\./, "");
+const count = (list: readonly string[], one: string) => list.filter((other) => other === one).length;
 /** Files that are never a page. The rest, like /about.html or /v1.10, may be one. */
 const ASSET =
 	/\.(avif|bmp|css|csv|docx?|eot|gif|gz|ico|jpe?g|js|json|map|md|mjs|mov|mp[34]|og[agv]|otf|pdf|png|pptx?|rar|rss|svg|tar|tiff?|ttf|txt|wasm|wav|webm|webmanifest|webp|woff2?|xlsx?|xml|zip)$/i;
@@ -50,20 +51,28 @@ export function requirePages(snapshot: Snapshot, where: string) {
 	);
 }
 
-export function readSitemap(source: string) {
+/** With `origin`, a site with a domain per language only gives the pages of the one being read. */
+export function readSitemap(source: string, origin?: string) {
 	const xml = source.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, text: string) =>
 		text.replace(/&(?!amp;)/g, "&amp;").replace(/</g, "&lt;"),
 	);
+	const entries = [...xml.matchAll(/<url(?:\s[^>]*)?>([\s\S]*?)<\/url>/g)].flatMap(([, body = ""]) => {
+		const loc = /<loc(?:\s[^>]*)?>\s*([^<]+?)\s*<\/loc>/.exec(body)?.[1];
+		return loc ? [{ body, loc: decode(loc) }] : [];
+	});
+	const site = (url?: string) => bare(hostOf(url) ?? "");
+	const hosts = entries.map(({ loc }) => site(loc));
+	// A local copy names the public addresses: its own is the one that most pages have.
+	const named = [...new Set(hosts)].sort((a, b) => count(hosts, b) - count(hosts, a));
+	const own = named.includes(site(origin)) ? site(origin) : named[0];
 	const urls: string[] = [];
 	const written: Record<string, string> = {};
 	const languages: Record<string, Record<string, string>> = {};
-	for (const [, body = ""] of xml.matchAll(/<url(?:\s[^>]*)?>([\s\S]*?)<\/url>/g)) {
-		const loc = /<loc(?:\s[^>]*)?>\s*([^<]+?)\s*<\/loc>/.exec(body)?.[1];
-		if (!loc) continue;
-		const path = toPath(decode(loc));
+	for (const { body, loc } of entries) {
+		if (origin && site(loc) !== own) continue;
+		const path = toPath(loc);
 		urls.push(path);
-		if (URL.canParse(decode(loc), "https://site.invalid"))
-			written[path] = new URL(decode(loc), "https://site.invalid").pathname;
+		if (URL.canParse(loc, "https://site.invalid")) written[path] = new URL(loc, "https://site.invalid").pathname;
 		const links = [...body.matchAll(/<xhtml:link\b([^>]*)>/g)].flatMap(([, attrs = ""]) => {
 			const lang = /hreflang=["']([^"']+)["']/.exec(attrs)?.[1];
 			const href = /\shref=["']([^"']+)["']/.exec(attrs)?.[1];
@@ -122,7 +131,7 @@ export async function readFolder(directory: string): Promise<Snapshot> {
 	);
 	const maps = (
 		await Promise.all(files.filter((file) => /^[^/]*sitemap[^/]*\.xml(\.body)?$/.test(file)).map(read))
-	).map(readSitemap);
+	).map((xml) => readSitemap(xml));
 	const robots = files.find((file) => /^robots\.txt(\.body)?$/.test(file));
 	return {
 		pages,
@@ -203,7 +212,7 @@ export async function readSite(
 		if (to && response.status >= 300) ({ response, body } = await load(toPath(to)));
 		if (!response.ok || !/<(urlset|sitemapindex)/.test(body)) continue;
 		found = true;
-		const map = readSitemap(body);
+		const map = readSitemap(body, origin);
 		for (const url of map.urls) sitemap.add(url);
 		Object.assign(languages, map.languages);
 		Object.assign(written, map.written);

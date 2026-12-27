@@ -7,8 +7,9 @@ let {
 	params,
 	data,
 	search,
-}: { page: AnyPage; name: string; params?: unknown; data?: unknown; search?: unknown } = $props();
-const head = $derived(resolveOr(page, { params, data, search }, name));
+	locale,
+}: { page: AnyPage; name: string; params?: unknown; data?: unknown; search?: unknown; locale?: string } = $props();
+const head = $derived(resolveOr(page, { params, data, search, locale }, name));
 const scripts = $derived(
 	head.tags
 		.flatMap((tag) =>

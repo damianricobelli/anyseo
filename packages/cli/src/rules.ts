@@ -86,7 +86,7 @@ export const RULES = {
 		code: "SEO013",
 		severity: "error",
 		message: "Structured data lacks what Google requires for a rich result, or is not valid JSON.",
-		fix: "Use the builder of that type, from @anyseo/core/schema.",
+		fix: "Add what is missing if it is true and the page shows it, or remove that type or use another one. Never invent a review, a rating or a price. The builders of @anyseo/core/schema ask for the same.",
 	},
 	"duplicate-tag": {
 		code: "SEO014",
@@ -110,7 +110,7 @@ export const RULES = {
 		code: "SEO017",
 		severity: "warning",
 		message: "The sitemap and the canonical write this URL differently.",
-		fix: "Set trailingSlash in defineSite to what your framework does.",
+		fix: "Set trailingSlash in defineSite to what your framework does. With localize, return each address with the slash it has.",
 	},
 	"broken-link": {
 		code: "SEO018",
