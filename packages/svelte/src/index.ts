@@ -9,21 +9,24 @@ export type * from "@anyseo/core/types";
 /** The routes SvelteKit generates. Layouts and endpoints are not pages, so they are not here. */
 export type Routes = { [K in PageRouteId]: RouteParams<K> };
 
-type Props<P, D> = ({} extends P ? { params?: P } : { params: P }) &
-	([D] extends [void] ? { data?: undefined } : { data: D | null | undefined }) & { search?: Record<string, string> };
+type Props<P, D, L> = ({} extends P ? { params?: P } : { params: P }) &
+	([D] extends [void] ? { data?: undefined } : { data: D | null | undefined }) & {
+		search?: Record<string, string>;
+		locale?: L | undefined;
+	};
 /** What a page gains here. */
-export interface Extras<P, D> {
+export interface Extras<P, D, L = string> {
 	/** `<blogPost.Seo {params} {data} />`, anywhere in the page. */
-	Seo: Component<Props<P, D>>;
+	Seo: Component<Props<P, D, L>>;
 }
 export interface Native extends NativeBase {
-	type: Extras<this["params"], this["data"]>;
+	type: Extras<this["params"], this["data"], this["locale"]>;
 }
 
 export function defineSite<const L extends string = never>(config: SiteConfig<L>): Site<Routes, L, Native> {
 	return createSite<Routes, L, Native>(config, (page: AnyPage) => ({
 		// Getters, so the component keeps following props that change.
-		Seo: (internals: never, props: { params?: unknown; data?: unknown; search?: unknown }) =>
+		Seo: (internals: never, props: { params?: unknown; data?: unknown; search?: unknown; locale?: string }) =>
 			(Head as unknown as (internals: never, props: object) => unknown)(internals, {
 				page,
 				name: config.name,
@@ -35,6 +38,9 @@ export function defineSite<const L extends string = never>(config: SiteConfig<L>
 				},
 				get search() {
 					return props.search;
+				},
+				get locale() {
+					return props.locale;
 				},
 			}),
 	}));

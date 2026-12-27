@@ -13,6 +13,7 @@ import { FRAMEWORKS, type Framework, init } from "../init";
 import { handle } from "../mcp";
 import { progress } from "../progress";
 import { type Progress, readRobots, readSitemap } from "../read";
+import { locate } from "../source";
 
 const run = promisify(execFile);
 const project = async (files: Record<string, string>) => {
@@ -548,4 +549,20 @@ test("progress: one line for a person, nothing for a pipe or CI", () => {
 	expect(written.at(-1)).toBe("\r\x1b[2K");
 	expect(progress(out as never, { CI: "true" }).update).toBeUndefined();
 	expect(progress({ ...out, isTTY: false } as never, {}).update).toBeUndefined();
+});
+
+test("a domain per language: only the pages of the one being read", () => {
+	const xml = `<urlset>${["https://acme.com/", "https://acme.com/about", "https://acme.es/nosotros"].map((loc) => `<url><loc>${loc}</loc></url>`).join("")}</urlset>`;
+	expect(readSitemap(xml, "https://www.acme.com").urls).toEqual(["/", "/about"]);
+	expect(readSitemap(xml, "https://acme.es").urls).toEqual(["/nosotros"]);
+	// A local copy names the public addresses.
+	expect(readSitemap(xml, "http://localhost:3000").urls).toEqual(["/", "/about"]);
+	expect(readSitemap(xml).urls).toHaveLength(3);
+});
+
+test("the file of a page whose route does not have the language", () => {
+	const definitions = ["/", "/about"].map((route) => ({ route, file: `src/seo.ts:${route.length}` }));
+	expect(locate(definitions, "/es-419/about")?.route).toBe("/about");
+	expect(locate(definitions, "/pt-BR")?.route).toBe("/");
+	expect(locate(definitions, "/team/about")).toBeUndefined();
 });

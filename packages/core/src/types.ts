@@ -50,7 +50,7 @@ type NoLocale<P> = { [K in keyof P as K extends LocaleKey ? never : K]: P[K] };
 /** The parameters that make a page need a list: all of them, minus the language of a localized site. */
 export type ListParams<P, L extends string> = [L] extends [never] ? P : NoLocale<P>;
 export type IsDynamic<P> = string extends keyof P ? false : [keyof P] extends [never] ? false : true;
-type Args<P> = {} extends P ? [params?: P] : [params: P];
+type Args<P, L extends string> = {} extends P ? [params?: P, locale?: L] : [params: P, locale?: L];
 
 export interface Image {
 	url: Url | Path;
@@ -136,6 +136,7 @@ export interface Context<P, L extends string, S extends string> {
 
 /**
  * The same page in other languages: its parameters there, a path, or `false` when it has no translation.
+ * With `localize`, the path is a route's own, without the language: `localize` writes the address.
  * With parameters, every language has to be there: this page's own do not serve for another one.
  */
 export type Alternates<P, L extends string> = Partial<Record<L, Path | false>> | Record<L, NoLocale<P> | Path | false>;
@@ -181,10 +182,16 @@ export interface Resolved {
 
 type Need<K extends string, T, On> = On extends true ? { [X in K]: T } : {};
 type Is<D> = [D] extends [void] ? false : true;
-export type Input<P, D, S extends string = string> = ({} extends P ? { params?: P } : { params: P }) &
-	Need<"data", D, Is<D>> & { search?: Partial<Record<S, string>> };
-export type InputArgs<P, D, S extends string> =
-	{} extends Input<P, D, S> ? [input?: Input<P, D, S>] : [input: Input<P, D, S>];
+export type Input<P, D, S extends string = string, L extends string = string> = ({} extends P
+	? { params?: P }
+	: { params: P }) &
+	Need<"data", D, Is<D>> & {
+		search?: Partial<Record<S, string>>;
+		/** The language to read the page in, when its route does not say it. The default is the site's `locale()`. */
+		locale?: L | undefined;
+	};
+export type InputArgs<P, D, S extends string, L extends string = string> =
+	{} extends Input<P, D, S, L> ? [input?: Input<P, D, S, L>] : [input: Input<P, D, S, L>];
 
 type MaybePromise<T> = T | Promise<T>;
 /**
@@ -194,6 +201,8 @@ type MaybePromise<T> = T | Promise<T>;
 export type Entry<P, D, L extends string> = {
 	/** Leave the language out to list every language at once. */
 	params: ListParams<P, L> & Partial<Pick<P, keyof P & LocaleKey>>;
+	/** The only language of this entry, when its route does not say it. Without it, every language is listed. */
+	locale?: L;
 	lastmod?: Date | string;
 } & (Is<D> extends true
 	? { data: D; indexed?: undefined } | { data?: undefined; indexed: true }
@@ -214,12 +223,12 @@ export interface Page<K extends string, P, D, L extends string, S extends string
 	readonly definition: PageDefinition<any, any, string, string, any, any>;
 	/** Type-level only: whether the page needs `.list()`, for its parameters or for the data its `meta` reads. */
 	readonly dynamic: true extends IsDynamic<ListParams<P, L>> | Is<D> ? true : false;
-	/** The absolute URL. The canonical comes from this same function. */
-	url(...args: Args<P>): Url;
+	/** The absolute URL, in the language being read or in the one you ask for. The canonical comes from this same function. */
+	url(...args: Args<P, L>): Url;
 	/** The path, for links. */
-	path(...args: Args<P>): Path;
+	path(...args: Args<P, L>): Path;
 	/** The head as data. Pure: use it in tests, scripts and servers. */
-	resolve(...args: InputArgs<P, D, S>): Resolved;
+	resolve(...args: InputArgs<P, D, S, L>): Resolved;
 	/**
 	 * Every URL of a dynamic page. Call it in a server-only file: that keeps your
 	 * database out of the browser bundle. `false` leaves the page out on purpose.
@@ -231,8 +240,8 @@ export interface Page<K extends string, P, D, L extends string, S extends string
 export interface AnyPage {
 	readonly route: string;
 	readonly definition: PageDefinition<any, any, string, string, any, any>;
-	url(params?: any): Url;
-	path(params?: any): Path;
+	url(params?: any, locale?: any): Url;
+	path(params?: any, locale?: any): Path;
 	resolve(input?: any): Resolved;
 }
 
@@ -254,6 +263,18 @@ export interface SiteConfig<L extends string = never> extends Defaults {
 	indexable?: boolean;
 	locales?: readonly L[];
 	defaultLocale?: NoInfer<L>;
+	/**
+	 * The language being read, for routes that do not have it as a parameter: a middleware or the router
+	 * takes it out of the URL. Called on every read, so it can follow the request or a signal.
+	 */
+	locale?(): NoInfer<L>;
+	/**
+	 * How the address of a page is written in each language: a prefix, a domain, a translated path. It gets
+	 * the address with no language in it, and what it returns is used as it is, final slash included.
+	 */
+	localize?(url: Url, locale: NoInfer<L>): string | URL;
+	/** `og:locale` of a language, like `{ es: "es_MX" }`. The default is its main country: `es_ES`. */
+	ogLocale?: Partial<Record<NoInfer<L>, `${string}_${string}`>>;
 	/** The site's account on X, like `@acme`. */
 	twitter?: `@${string}`;
 }
@@ -266,6 +287,8 @@ export interface RobotsRule {
 export interface AppOptions<I extends string> {
 	/** Routes without SEO on purpose. Typed: a route that no longer exists does not compile. */
 	ignore?: readonly I[];
+	/** `false` leaves the images out of the sitemap, for those drawn when someone asks for them. */
+	images?: boolean;
 	robots?: { allow?: readonly Path[]; disallow?: readonly Path[]; rules?: readonly RobotsRule[] };
 }
 
@@ -276,6 +299,8 @@ export interface SitemapEntry {
 	route: string;
 	lastmod?: string;
 	languages: Record<string, string>;
+	/** What the sitemap lists as images of the page. */
+	images: Url[];
 	/** Absent when the entry was listed with `indexed: true`. */
 	head?: Resolved;
 }
@@ -298,13 +323,15 @@ type Gap<R, T extends readonly Listable<R>[], I> = (Unknown<R> extends true
 			[K in Exclude<keyof R & string, T[number]["route"] | I> as `Route without SEO: ${K}`]: never;
 		}) & { [X in Extract<T[number], { dynamic: true }> as `Missing .list() for: ${X["route"]}`]: never };
 
-/** Each binding says what a page gains: `type` reads the page's `params` and `data` from `this`. */
+/** Each binding says what a page gains: `type` reads the page's `params`, `data` and `locale` from `this`. */
 export interface Native {
 	params: unknown;
 	data: unknown;
+	/** The site's languages. `never` when it declares none. */
+	locale: unknown;
 	type: unknown;
 }
-type Apply<N extends Native, P, D> = (N & { params: P; data: D })["type"];
+type Apply<N extends Native, P, D, L> = (N & { params: P; data: D; locale: L })["type"];
 
 export interface Site<R, L extends string, N extends Native> {
 	readonly config: SiteConfig<L>;
@@ -318,7 +345,7 @@ export interface Site<R, L extends string, N extends Native> {
 	>(
 		route: K,
 		definition: PageDefinition<ParamsOf<R, K>, D, L, S, M, T>,
-	): Page<K, ParamsOf<R, K>, D, L, S> & Apply<N, ParamsOf<R, K>, D>;
+	): Page<K, ParamsOf<R, K>, D, L, S> & Apply<N, ParamsOf<R, K>, D, L>;
 	/** The same site with other defaults, for a section. */
 	extend(defaults: Defaults): Site<R, L, N>;
 	/** Join every page. A route of your router that is not here does not compile. */

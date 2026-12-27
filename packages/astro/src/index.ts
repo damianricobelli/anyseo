@@ -17,14 +17,15 @@ export type * from "@anyseo/core/types";
 export interface Register {}
 export type Routes = Register extends { routes: infer R } ? R : AnyRoutes;
 
-type Args<P, D> = {} extends Input<P, D> ? [input?: Input<P, D>] : [input: Input<P, D>];
+type Args<P, D, L extends string> =
+	{} extends Input<P, D, string, L> ? [input?: Input<P, D, string, L>] : [input: Input<P, D, string, L>];
 /** What a page gains here. */
-export interface Extras<P, D> {
+export interface Extras<P, D, L = string> {
 	/** Escaped HTML for `<Fragment set:html={blogPost.head({ params, data })} />`. */
-	head: (...args: Args<P, D>) => string;
+	head: (...args: Args<P, D, L & string>) => string;
 }
 export interface Native extends NativeBase {
-	type: Extras<this["params"], this["data"]>;
+	type: Extras<this["params"], this["data"], this["locale"]>;
 }
 
 export function defineSite<const L extends string = never>(config: SiteConfig<L>): Site<Routes, L, Native> {

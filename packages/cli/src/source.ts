@@ -38,5 +38,18 @@ export async function findDefinitions(root: string): Promise<Definition[]> {
 	// A static route wins over a dynamic one that also matches.
 	return found.sort((a, b) => Number(isDynamic(a.route)) - Number(isDynamic(b.route)) || a.file.localeCompare(b.file));
 }
-export const locate = (definitions: readonly Definition[], path: string) =>
-	definitions.find(({ route }) => toRegExp(route).test(path.split("?")[0] as string));
+const languages = new Intl.DisplayNames("en", { type: "language", fallback: "none" });
+const isLanguage = (code: string) => {
+	try {
+		return !!languages.of(code);
+	} catch {
+		return false;
+	}
+};
+export const locate = (definitions: readonly Definition[], path: string) => {
+	const [address = ""] = path.split("?");
+	const find = (wanted: string) => definitions.find(({ route }) => toRegExp(route).test(wanted));
+	const [, first = "", rest] = /^\/([^/]+)(.*)$/.exec(address) ?? [];
+	// The site may take the language out of the URL before the router reads it: `/es/about` is `/about`.
+	return find(address) ?? (isLanguage(first) ? find(rest || "/") : undefined);
+};

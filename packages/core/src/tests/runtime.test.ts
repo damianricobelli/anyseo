@@ -335,7 +335,7 @@ test("a route per language speaks the language of its own path", () => {
 		es: "https://acme.com/es/nosotros",
 		"x-default": "https://acme.com/about",
 	});
-	expect(toHtml(page)).toContain('property="og:locale" content="es"');
+	expect(toHtml(page)).toContain('property="og:locale" content="es_ES"');
 	const about = bilingual.page("/about", { meta: text, alternates: { es: "/es/nosotros" } }).resolve();
 	expect(about.languages).toEqual(page.languages);
 });
@@ -449,4 +449,188 @@ test("the name and the logo of the site", () => {
 	expect(nodes.flatMap((node) => validate(node))).toEqual([]);
 	expect(nodes[1]).toMatchObject({ "@type": "Organization", address: { "@type": "PostalAddress" } });
 	expect(validate({ "@type": "WebSite", name: "Acme" })).toHaveLength(1);
+});
+
+/** The router reads `/privacy` for every language: a middleware takes `/es` out of the URL. */
+type Rewritten = { "/": {}; "/privacy": {}; "/blog/$slug": { slug: string } };
+type Lang = "en" | "es" | "pt-BR";
+const languages = { locales: ["en", "es", "pt-BR"], defaultLocale: "en" } as const;
+const acme = { url: "https://acme.com", name: "Acme", ...languages } as const;
+/** As i18n libraries do it: the home keeps its final slash and the default language has no prefix. */
+const prefix = (url: string, locale: string) => {
+	const address = new URL(url);
+	if (locale !== "en") address.pathname = `/${locale}${address.pathname}`;
+	return address;
+};
+
+test("a rewritten URL: the head and the sitemap have the address of each language", async () => {
+	let current: Lang = "en";
+	const site = createSite<Rewritten, Lang>({ ...acme, locale: () => current, localize: prefix });
+	const privacy = site.page("/privacy", { meta: (_: void, { locale }) => ({ title: locale, description: "d" }) });
+	const versions = {
+		en: "https://acme.com/privacy",
+		es: "https://acme.com/es/privacy",
+		"pt-BR": "https://acme.com/pt-BR/privacy",
+		"x-default": "https://acme.com/privacy",
+	};
+	for (const lang of languages.locales) {
+		current = lang;
+		const head = privacy.resolve();
+		expect(head).toMatchObject({ title: lang, locale: lang, url: versions[lang], canonical: versions[lang] });
+		expect(head.languages).toEqual(versions);
+		expect(privacy.url()).toBe(versions[lang]);
+		expect(resolveOr(privacy, {}, "Acme").url).toBe(versions[lang]);
+	}
+	current = "es";
+	expect(privacy.path()).toBe("/es/privacy");
+	expect(privacy.path({}, "en")).toBe("/privacy");
+	expect(privacy.resolve({ locale: "pt-BR" }).canonical).toBe(versions["pt-BR"]);
+
+	const entries = await site.app([privacy], { ignore: ["/", "/blog/$slug"] }).entries();
+	expect(entries.map(({ loc, path, head }) => [loc, path, head?.title])).toEqual([
+		[versions.en, "/privacy", "en"],
+		[versions.es, "/es/privacy", "es"],
+		[versions["pt-BR"], "/pt-BR/privacy", "pt-BR"],
+	]);
+	for (const entry of entries) expect(entry.languages).toEqual(versions);
+});
+
+test("only the home has a final slash when that is what localize returns", async () => {
+	const site = createSite<Rewritten, Lang>({ ...acme, localize: prefix });
+	const meta = { title: "T", description: "d" };
+	const app = site.app([site.page("/", { meta }), site.page("/privacy", { meta })], { ignore: ["/blog/$slug"] });
+	expect((await app.entries()).map((entry) => entry.loc)).toEqual([
+		"https://acme.com/",
+		"https://acme.com/es/",
+		"https://acme.com/pt-BR/",
+		"https://acme.com/privacy",
+		"https://acme.com/es/privacy",
+		"https://acme.com/pt-BR/privacy",
+	]);
+});
+
+test("a domain per language", async () => {
+	const hosts = { en: "acme.com", es: "acme.es", "pt-BR": "acme.com.br" };
+	const site = createSite<Rewritten, Lang>({
+		...acme,
+		locale: () => "es",
+		localize: (url, locale) => url.replace("acme.com", hosts[locale]),
+	});
+	const privacy = site.page("/privacy", { meta: { title: "T", description: "d" } });
+	expect(privacy.resolve()).toMatchObject({
+		canonical: "https://acme.es/privacy",
+		languages: { en: "https://acme.com/privacy", "x-default": "https://acme.com/privacy" },
+	});
+	expect(privacy.path()).toBe("/privacy");
+	const xml = await site.app([privacy], { ignore: ["/", "/blog/$slug"] }).sitemap();
+	expect(xml.match(/<loc>[^<]*/g)).toEqual([
+		"<loc>https://acme.com/privacy",
+		"<loc>https://acme.es/privacy",
+		"<loc>https://acme.com.br/privacy",
+	]);
+});
+
+test("translated addresses: a path from localize, parameters from alternates", async () => {
+	const names: Record<string, string> = { "/privacy": "/privacidad" };
+	const site = createSite<Rewritten, Lang>({
+		...acme,
+		locale: () => "es",
+		localize(url, locale) {
+			const { pathname } = new URL(url);
+			return locale === "en" ? pathname : `/${locale}${(locale === "es" && names[pathname]) || pathname}`;
+		},
+	});
+	const privacy = site.page("/privacy", { meta: { title: "T", description: "d" } });
+	expect(privacy.resolve().canonical).toBe("https://acme.com/es/privacidad");
+
+	const article = site.page("/blog/$slug", {
+		meta: (slugs: { en: string; es: string }, { locale }) => ({ title: `${slugs.en} ${locale}`, description: "d" }),
+		alternates: (slugs: { en: string; es: string }) => ({
+			en: { slug: slugs.en },
+			es: { slug: slugs.es },
+			"pt-BR": false,
+		}),
+	});
+	const data = { en: "hello", es: "hola" };
+	const both = {
+		en: "https://acme.com/blog/hello",
+		es: "https://acme.com/es/blog/hola",
+		"x-default": "https://acme.com/blog/hello",
+	};
+	expect(article.resolve({ params: { slug: "hola" }, data })).toMatchObject({ canonical: both.es, languages: both });
+	const list = (entry: { locale?: "es"; slug: string }) =>
+		site
+			.app([privacy, article.list(() => [{ params: { slug: entry.slug }, locale: entry.locale, data }])] as never)
+			.entries();
+	const all = (await list({ slug: "hello" })).slice(3);
+	expect(all.map((entry) => entry.loc)).toEqual([both.en, both.es]);
+	for (const entry of all) expect(entry.languages).toEqual(both);
+	expect((await list({ slug: "hola", locale: "es" })).slice(3).map((entry) => entry.loc)).toEqual([both.es]);
+});
+
+test("a route per language under localize: a path of alternates has no language either", async () => {
+	const site = defineSite({ ...acme, locales: ["en", "es"], localize: prefix });
+	const text = { title: "T", description: "d" };
+	const about = site.page("/about", { meta: text, alternates: { es: "/nosotros" } });
+	const nosotros = site.page("/nosotros", { meta: text, alternates: { en: "/about", es: "/nosotros" } });
+	const entries = await site.app([about, nosotros]).entries();
+	expect(entries.map((entry) => entry.loc)).toEqual(["https://acme.com/about", "https://acme.com/es/nosotros"]);
+	expect(entries[0]?.languages).toEqual(entries[1]?.languages);
+	expect(entries[0]?.languages.es).toBe("https://acme.com/es/nosotros");
+});
+
+test("localize also writes the address of a route that has the language", async () => {
+	// The default language has no prefix, and its route has a required parameter.
+	const site = defineSite({ ...acme, localize: prefix });
+	const guide = site.page("/[locale]/guide", { meta: { title: "T", description: "d" } });
+	expect(guide.url({ locale: "en" })).toBe("https://acme.com/guide");
+	expect(guide.url({ locale: "es" })).toBe("https://acme.com/es/guide");
+	const head = guide.resolve({ params: { locale: "es" } });
+	expect(head).toMatchObject({ canonical: "https://acme.com/es/guide", languages: { en: "https://acme.com/guide" } });
+	expect((await site.app([guide]).entries()).map((entry) => entry.path)).toEqual([
+		"/guide",
+		"/es/guide",
+		"/pt-BR/guide",
+	]);
+});
+
+test("localize keeps the folder, the slash and the declared query of the site", () => {
+	const site = defineSite({
+		...acme,
+		url: "https://acme.com/shop",
+		trailingSlash: true,
+		locale: () => "es",
+		localize: (url, locale) => url.replace("/shop/", locale === "en" ? "/shop/" : `/shop/${locale}/`),
+	});
+	const chairs = site.page("/chairs", { meta: { title: "T", description: "d" }, search: ["page"] });
+	expect(chairs.path()).toBe("/es/chairs/");
+	expect(chairs.resolve({ search: { page: "2" } }).canonical).toBe("https://acme.com/shop/es/chairs/?page=2");
+});
+
+test("the sitemap never asks which language is being read", async () => {
+	const locale = (): never => {
+		throw new Error("there is no request");
+	};
+	const meta = (_: void, { locale }: { locale: string }) => ({ title: locale, description: "d" });
+	const both = defineSite({ ...acme, locale, localize: prefix });
+	expect(await both.app([both.page("/a", { meta })]).entries()).toHaveLength(3);
+	const alone = defineSite({ ...acme, locale });
+	expect((await alone.app([alone.page("/a", { meta })]).entries()).map((entry) => entry.head?.title)).toEqual(["en"]);
+});
+
+test("og:locale names the country, and each language can have another", () => {
+	const locales = ["es", "en", "es-419", "pt-BR", "ar", "zh-Hant", "en-GB", "en-001", "es-AR"] as const;
+	const site = defineSite({ ...acme, locales, ogLocale: { "en-GB": "en_IE" } });
+	const page = site.page("/[locale]/a", { meta: { title: "T", description: "d" } });
+	const read = (locale: (typeof locales)[number]) =>
+		/og:locale" content="([^"]*)/.exec(toHtml(page.resolve({ params: { locale } })))?.[1];
+	expect(locales.map(read)).toEqual(["es_ES", "en_US", "es_LA", "pt_BR", "ar_AR", "zh_TW", "en_IE", "en_US", "es_AR"]);
+});
+
+test("the sitemap can leave the images out", async () => {
+	const page = site.page("/a", { meta: { ...text, image: { url: "/og/a", alt: "" } } });
+	expect(await site.app([page]).sitemap()).toContain("<image:loc>https://acme.com/og/a");
+	const app = site.app([page], { images: false });
+	expect(await app.sitemap()).not.toContain("<image:loc>");
+	expect((await app.entries())[0]).toMatchObject({ images: [], head: { image: { url: "https://acme.com/og/a" } } });
 });

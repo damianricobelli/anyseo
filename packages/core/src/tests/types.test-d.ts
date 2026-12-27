@@ -135,3 +135,39 @@ plain.page("/docs/*", { meta }).url({ "*": "a/b" });
 plain.page("/docs/*", { meta }).url();
 // @ts-expect-error a page whose meta reads data needs it for the sitemap too
 plain.app([plain.page("/", { meta: ({ hero }: { hero: string }) => ({ title: hero, description: "d" }) })]);
+
+// The language in the URL and not in the route.
+const rewritten = createSite<Routes, "es" | "en">({
+	url: "https://acme.com",
+	name: "Acme",
+	locales: ["es", "en"],
+	defaultLocale: "es",
+	locale: () => "en",
+	localize: (url, locale) => new URL(`/${locale satisfies "es" | "en"}`, url),
+	ogLocale: { es: "es_MX" },
+});
+const rewrittenAbout = rewritten.page("/about", {
+	meta: (_: void, { locale }) => ({ title: locale satisfies "es" | "en", description: "d" }),
+});
+rewrittenAbout.url({}, "en");
+rewrittenAbout.resolve({ locale: "en" });
+// @ts-expect-error language not declared
+rewrittenAbout.url({}, "fr");
+// @ts-expect-error language not declared
+rewrittenAbout.resolve({ locale: "fr" });
+// The language does not become a parameter, and the routes are still checked.
+rewritten.app([rewrittenAbout], { ignore: ["/", "/[locale]/docs", "/blog/[slug]"], images: false });
+// @ts-expect-error Route without SEO: /
+rewritten.app([rewrittenAbout], { ignore: ["/[locale]/docs", "/blog/[slug]"] });
+const rewrittenPost = rewritten.page("/blog/[slug]", { meta: { title: "P", description: "d" } });
+rewrittenPost.list(() => [{ params: { slug: "a" }, locale: "es" }, { params: { slug: "b" } }]);
+// @ts-expect-error language not declared
+rewrittenPost.list(() => [{ params: { slug: "a" }, locale: "fr" }]);
+const declared = { url: "https://a.com", name: "A", locales: ["en", "es"], defaultLocale: "en" } as const;
+defineSite({ ...declared, locale: () => "es", localize: (url) => url });
+// @ts-expect-error language not declared
+defineSite({ ...declared, locale: () => "fr" });
+// @ts-expect-error a language that may be any text
+defineSite({ ...declared, locale: () => "es" as string });
+// @ts-expect-error language not declared
+defineSite({ ...declared, ogLocale: { fr: "fr_FR" } });

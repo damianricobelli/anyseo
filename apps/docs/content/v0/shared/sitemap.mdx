@@ -38,6 +38,12 @@ Forgetting it is a type error: `Missing .list() for: {{/blog/[slug]}}`.
 
 Each page lists its own images: the one it shares and those of its structured data, so a product with five photos lists the five. The site's default image is not repeated in every page.
 
+If your server draws those images when someone asks for them, a crawler would have all of them drawn. Leave them out:
+
+```ts
+site.app([home], { images: false });
+```
+
 ## Serve it
 
 <Part name="Sitemap" />

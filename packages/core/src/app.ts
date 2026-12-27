@@ -1,6 +1,6 @@
 import { fail } from "./dev";
 import { escapeHtml } from "./html";
-import { hasKey, isDynamic, under, withLocale } from "./path";
+import { build, hasKey, isDynamic, under, withLocale } from "./path";
 import type { AnyPage, App, AppOptions, Listed, Path, RobotsRule, SiteConfig, SitemapEntry } from "./types";
 
 export const LOCALE_KEYS = ["locale", "lang"] as const;
@@ -39,10 +39,12 @@ export function blockedBy(path: string, rule: Pick<RobotsRule, "allow" | "disall
 	return no && no.length > (longest(rule.allow)?.length ?? 0) ? no : undefined;
 }
 
+const bare = (path: string) => path.replace(/(.)\/+$/, "$1");
+
 /** `meta` reading data that is not there is the one failure worth naming. */
-function resolveListed(page: AnyPage, params: Record<string, unknown>, data: unknown) {
+function resolveListed(page: AnyPage, params: Record<string, unknown>, data: unknown, locale?: string) {
 	try {
-		return page.resolve({ params, data });
+		return page.resolve({ params, data, locale });
 	} catch (error) {
 		if (data !== undefined) throw error;
 		return fail(
@@ -71,19 +73,34 @@ export function createApp(
 				if ("listed" in item && !item.entries) return [];
 				const listed = "listed" in item && item.entries ? await item.entries() : [{ params: {} }];
 				return (
-					listed as { params?: Record<string, unknown>; data?: unknown; indexed?: true; lastmod?: Date | string }[]
+					listed as {
+						params?: Record<string, unknown>;
+						data?: unknown;
+						indexed?: true;
+						lastmod?: Date | string;
+						locale?: string;
+					}[]
 				).flatMap((entry) => {
 					const lastmod = iso(entry.lastmod ?? page.definition.lastmod, page.route);
-					const add = (params: Record<string, unknown>): SitemapEntry => {
-						const path = page.path(params);
-						if (entry.indexed) return { loc: page.url(params), path, route: page.route, lastmod, languages: {} };
-						const head = resolveListed(page, params, entry.data);
-						return { loc: head.url, path, route: page.route, lastmod, languages: head.languages, head };
+					const add = (params: Record<string, unknown>, asked?: string): SitemapEntry => {
+						// With no `localize`, the parameter already says it.
+						const locale = localeKey && !config.localize ? undefined : asked;
+						const at = { path: page.path(params, locale), route: page.route, lastmod };
+						if (entry.indexed) return { loc: page.url(params, locale), ...at, languages: {}, images: [] };
+						const head = resolveListed(page, params, entry.data, locale);
+						const images = options.images === false ? [] : head.images;
+						return { loc: head.url, ...at, languages: head.languages, images, head };
 					};
-					if (!localeKey || entry.params?.[localeKey]) return [add(entry.params ?? {})];
+					if (localeKey && entry.params?.[localeKey]) return [add(entry.params)];
 					const main = (config.defaultLocale ?? config.locales?.[0]) as string;
+					const speaking = (params: object | undefined, locale: string) =>
+						localeKey ? withLocale(page.route, { ...params }, localeKey, locale, main) : { ...params };
+					if (entry.locale) return [add(speaking(entry.params, entry.locale), entry.locale)];
+					// Nobody is reading here, so the language is always said: `locale()` may need a request.
+					if (!localeKey && !(config.localize && config.locales?.length))
+						return [add(entry.params ?? {}, config.locale && main)];
 					// One entry stands for every language: the page's own `alternates` say which exist, and where.
-					const first = add(withLocale(page.route, { ...entry.params }, localeKey, main, main));
+					const first = add(speaking(entry.params, main), main);
 					const others = page.definition.alternates;
 					if (entry.indexed && typeof others === "function" && entry.data === undefined)
 						fail(
@@ -94,10 +111,12 @@ export function createApp(
 						typeof others === "function"
 							? others(entry.data, { params: entry.params, url: first.loc, locale: main as never, search: {} })
 							: others;
+					const own = localeKey ? undefined : build(page.route, entry.params);
 					return (config.locales ?? []).flatMap((locale) => {
 						const there = from?.[locale];
-						if (there === false || typeof there === "string") return [];
-						return [add(withLocale(page.route, { ...entry.params, ...(there as object) }, localeKey, locale, main))];
+						// A path belongs to the page that has it, which may be this one.
+						if (there === false || (typeof there === "string" && (localeKey || bare(there) !== own))) return [];
+						return [add(speaking({ ...entry.params, ...(typeof there === "object" ? there : {}) }, locale), locale)];
 					});
 				});
 			}),
@@ -127,7 +146,7 @@ export function createApp(
 				([lang, href]) => `<xhtml:link rel="alternate" hreflang="${escapeHtml(lang)}" href="${escapeHtml(href)}"/>`,
 			);
 			// Google reads up to 1,000 images of each page.
-			const images = (entry.head?.images ?? [])
+			const images = entry.images
 				.slice(0, 1000)
 				.map((href) => `<image:image><image:loc>${escapeHtml(href)}</image:loc></image:image>`);
 			const lastmod = entry.lastmod ? `<lastmod>${escapeHtml(entry.lastmod)}</lastmod>` : "";
