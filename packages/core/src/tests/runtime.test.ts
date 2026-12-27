@@ -634,3 +634,28 @@ test("the sitemap can leave the images out", async () => {
 	expect(await app.sitemap()).not.toContain("<image:loc>");
 	expect((await app.entries())[0]).toMatchObject({ images: [], head: { image: { url: "https://acme.com/og/a" } } });
 });
+
+test("each entry reads its own language and URL, and the address arrives untouched everywhere", async () => {
+	const site = createSite<Rewritten, Lang>({ ...acme, localize: prefix });
+	const meta = (_: void, { locale, url }: { locale: Lang; url: string }) => ({
+		title: `${locale} ${url}`,
+		description: "d",
+	});
+	const app = site.app([site.page("/", { meta }), site.page("/privacy", { meta })], { ignore: ["/blog/$slug"] });
+	const pages = await app.pages();
+	const xml = await app.sitemap();
+	expect(pages.map((entry) => entry.head?.title)).toEqual([
+		"en https://acme.com/",
+		"es https://acme.com/es/",
+		"pt-BR https://acme.com/pt-BR/",
+		"en https://acme.com/privacy",
+		"es https://acme.com/es/privacy",
+		"pt-BR https://acme.com/pt-BR/privacy",
+	]);
+	for (const { loc, head } of pages) {
+		expect(head?.canonical).toBe(loc);
+		expect(head?.tags).toContainEqual({ tag: "meta", attrs: { property: "og:url", content: loc } });
+		expect(Object.values(head?.languages ?? {})).toContain(loc);
+		expect(xml).toContain(`<loc>${loc}</loc>`);
+	}
+});
