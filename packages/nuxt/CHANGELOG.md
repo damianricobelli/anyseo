@@ -1,5 +1,12 @@
 # @anyseo/nuxt
 
+## 0.2.1
+
+### Patch Changes
+
+- @anyseo/core@0.2.1
+  - @anyseo/vue@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
