@@ -1,5 +1,12 @@
 # @anyseo/cli
 
+## 0.3.3
+
+### Patch Changes
+
+- e77456f: A page with no description is a warning, and not an error: Google does not require one, and writes its own text without it. `anyseo check` no longer exits with 1 for that alone. `--strict` still does.
+- @anyseo/core@0.3.3
+
 ## 0.3.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @anyseo/react-router
 
+## 0.3.3
+
+### Patch Changes
+
+- @anyseo/core@0.3.3
+
 ## 0.3.2
 
 ### Patch Changes
