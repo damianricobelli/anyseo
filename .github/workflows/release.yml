@@ -10,6 +10,8 @@ concurrency: ${{ github.workflow }}-${{ github.ref }}
 permissions:
   contents: write
   pull-requests: write
+  # npm trusts this workflow by its file name, so there is no token to keep. A new package has to exist on npm
+  # first, published by hand, and then: npm trust github <package> --file release.yml --allow-publish
   id-token: write
 
 jobs:
@@ -47,7 +49,3 @@ jobs:
           # Only the commit of a release publishes. npm takes minutes to show a new version, and another push
           # in that time would try to publish it again and fail. To retry a release, run its workflow again.
           publish-script: "${{ startsWith(github.event.head_commit.message, 'chore: new release') && 'pnpm ci:release' || '' }}"
-        env:
-          # Trusted publishing (OIDC) cannot create a package that is not on npm yet, so the first release
-          # needs the NPM_TOKEN secret. Delete it once each package trusts this workflow.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
